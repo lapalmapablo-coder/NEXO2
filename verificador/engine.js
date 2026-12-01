@@ -482,6 +482,10 @@
       for (const x of scopeBig) { if (used.has(x.u.id)) continue; const d = dice(bg, x.bg) + (pu && x.u.idreporta === pu.id ? 0.08 : 0); if (d > bs) { bs = d; best = x.u; } }
       if (best && bs >= (VC.umbral || 0.74)) { matchOf.set(n.id, { u: best, how: 'aproximado', score: Math.min(1, bs) }); used.set(best.id, 1); }
     }
+    // 3) homónimo fuera de la raíz con la misma dependencia que en el organigrama
+    for (const n of nodeList) { if (matchOf.has(n.id)) continue; const other = allByKey.get(n.key); if (!other) continue;
+      const pks = new Set([...n.parents.values()].map(p => p.key)); const same = other.find(x => x.reportaa && pks.has(key(x.reportaa)));
+      if (same) { matchOf.set(n.id, { u: same, how: 'exacto' }); used.set(same.id, (used.get(same.id) || 0) + 1); } }
     const contexto = ancestors.map(a => a.text);
     const rows = [];
     for (const n of nodeList) {
