@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXO · Verificación de organigramas</title><script>/* NEXO: acceso con sesión y permiso de la sección */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];if(!s||Date.now()>s.exp||!u||u.rol!=='admin')location.replace('../index.html');document.documentElement.setAttribute('data-theme','light')})();</script><script src="../nexo-comun.js"></script><script>self.VER_CRIT = window.NX ? NX.verCrit() : {};</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: herramienta de trabajo de la DNDO. Azul institucional + dorado de los organigramas consolidados.
+   Layout: carga arriba, resumen en franjas de estado, detalle en pestañas por organigrama. */
+:root {
+  --ink: #1d2647;
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --line: #d8dbe4;
+  --muted: #5b6277;
+  --accent: #b8892a;
+  --accent-ink: #ffffff;
+  --ok: #2d7a4c; --ok-bg: #e5f3ea;
+  --warn: #9a5c00; --warn-bg: #fdf0d9;
+  --crit: #b0261d; --crit-bg: #fbe5e3;
+  --note: #2b5aa3; --note-bg: #e4ecf9;
+  --head-bg: #1d2647; --head-ink: #f3f4f7;
+  --font-display: "Archivo", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Public Sans", "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #e7e9f1; --bg: #12151f; --surface: #1a1e2b; --line: #2f3546; --muted: #9aa1b5;
+    --accent: #d6a94a; --accent-ink: #1a1e2b;
+    --ok: #6fcf97; --ok-bg: #173527; --warn: #f0b75a; --warn-bg: #3a2b10; --crit: #ff8a80; --crit-bg: #3d1a18; --note: #8db4f5; --note-bg: #1b2a45;
+    --head-bg: #0c0f17; --head-ink: #e7e9f1; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #e7e9f1; --bg: #12151f; --surface: #1a1e2b; --line: #2f3546; --muted: #9aa1b5;
+  --accent: #d6a94a; --accent-ink: #1a1e2b;
+  --ok: #6fcf97; --ok-bg: #173527; --warn: #f0b75a; --warn-bg: #3a2b10; --crit: #ff8a80; --crit-bg: #3d1a18; --note: #8db4f5; --note-bg: #1b2a45;
+  --head-bg: #0c0f17; --head-ink: #e7e9f1; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--note); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { background: var(--head-bg); color: var(--head-ink); padding: 22px 24px 20px; border-bottom: 3px solid var(--accent); }
+.top .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; }
+.top h1 { font-size: 24px; font-weight: 700; }
+.top p { margin: 0; color: color-mix(in srgb, var(--head-ink) 75%, transparent); font-size: 14px; }
+.wrap { max-width: 1280px; margin: 0 auto; }
+main { padding: 20px 24px 60px; display: grid; gap: 20px; }
+
+.load { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .load { grid-template-columns: 1fr; } main { padding: 16px; } }
+.drop { background: var(--surface); border: 1.5px dashed var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; cursor: pointer; transition: border-color .15s; }
+.drop:hover, .drop.over { border-color: var(--accent); }
+.drop h3 { font-size: 16px; display: flex; gap: 10px; align-items: baseline; }
+.drop h3 .n { font-family: var(--font-display); color: var(--accent); font-size: 14px; }
+.drop .hint { color: var(--muted); font-size: 13.5px; margin: 0; }
+.drop .state { font-size: 14px; font-weight: 500; }
+.drop input { display: none; }
+.filelist { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.filelist li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.filelist button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.bar label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: default; }
+.msg { font-size: 14px; color: var(--muted); }
+.msg.err { color: var(--crit); }
+.demo { background: var(--note-bg); color: var(--ink); border-left: 4px solid var(--note); padding: 10px 14px; border-radius: 4px; font-size: 14px; }
+
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ghead { padding: 18px 20px 14px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+.ghead h2 { font-size: 21px; }
+.ghead .meta { color: var(--muted); font-size: 13.5px; }
+.ghead .ctrl { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: 14px; }
+.ghead .ctrl input[type=text] { min-width: 320px; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--bg); }
+
+.kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi { padding: 12px 16px; border-right: 1px solid var(--line); border-top: 4px solid transparent; cursor: pointer; background: none; border-left: 0; border-bottom: 0; text-align: left; display: grid; gap: 2px; }
+.kpi:last-child { border-right: 0; }
+.kpi b { font-family: var(--font-display); font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.kpi span { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.kpi.ok { border-top-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.kpi.warn.on { border-top-color: var(--warn); } .kpi.warn.on b { color: var(--warn); }
+.kpi.crit.on { border-top-color: var(--crit); } .kpi.crit.on b { color: var(--crit); }
+.kpi.note.on { border-top-color: var(--note); } .kpi.note.on b { color: var(--note); }
+.kpi:not(.on):not(.ok) b { color: var(--muted); }
+
+.tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { border: 0; background: none; padding: 11px 12px 9px; cursor: pointer; font-weight: 500; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .c { font-size: 12px; background: var(--bg); border-radius: 10px; padding: 1px 7px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.panel { padding: 16px 20px 20px; display: grid; gap: 14px; }
+.panel[hidden] { display: none; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.tools input[type=search] { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--bg); min-width: 260px; }
+
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 7px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--bg); font-weight: 600; font-size: 12.5px; color: var(--muted); position: sticky; top: 0; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.tot td { font-weight: 600; background: var(--bg); }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.crit { background: var(--crit-bg); color: var(--crit); }
+.chip.note { background: var(--note-bg); color: var(--note); }
+.chip.info { background: var(--bg); color: var(--muted); }
+.issue { display: grid; gap: 2px; }
+.issue + .issue { margin-top: 6px; }
+.sub { color: var(--muted); font-size: 12.5px; }
+del.d { background: var(--crit-bg); color: var(--crit); text-decoration: line-through; padding: 0 2px; border-radius: 2px; }
+ins.d { background: var(--warn-bg); color: var(--warn); text-decoration: none; padding: 0 2px; border-radius: 2px; font-weight: 600; }
+.empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 2px; }
+.stat b { font-family: var(--font-display); font-size: 24px; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 12.5px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .cols2 { grid-template-columns: 1fr; } }
+h3.sec { font-size: 15px; }
+
+.slides { display: grid; gap: 18px; }
+.slide { display: grid; gap: 6px; }
+.slide .cap { font-size: 13px; color: var(--muted); }
+.slide svg { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; border: 1.5px solid; }
+.batch th { white-space: normal; vertical-align: bottom; } .batch td:nth-child(3) { min-width: 240px; }
+.modes { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.mode { border: 0; background: none; padding: 10px 14px 8px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; font-size: 15px; }
+.mode[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+tr.det > td { background: var(--bg); padding: 10px 14px 14px; }
+tr.orgrow { cursor: pointer; }
+tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.tools select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--bg); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* NEXO · Sistema DNDO: imagen unificada (paleta de Control Cruzado, matiz dorado de la sección) */
+:root, :root[data-theme="light"] { --ink: #16324F; --bg: #F4F7FA; --surface: #fff; --line: #DCE3EA; --muted: #5d6b7a; --accent: #B8892A; --head-bg: #fff; --head-ink: #16324F;
+  --font-display: Lora, Georgia, serif; --font-body: "Segoe UI", Roboto, Arial, sans-serif; color-scheme: light; }
+.top { background: #fff; color: #16324F; border-bottom: 3px solid #B8892A; padding: 12px 24px; }
+.top h1 { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+.top p { color: #5d6b7a; font-size: 12.5px; }
+#mode-cortes[hidden], #mode-verif[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Verificación de organigramas</h1>
+    <p>Contrasta organigramas en PowerPoint con la BIME: unidades, denominaciones, dependencias, normas y cantidades · Reglas exactas, sin IA</p>
+  </div>
+</header>
+<main class="wrap">
+  <nav class="modes" role="tablist" aria-label="Herramientas">
+    <button class="mode" role="tab" data-mode="verif" aria-selected="true">Verificar organigramas</button>
+    <button class="mode" role="tab" data-mode="cortes" aria-selected="false">Comparar cortes de la BIME</button>
+  </nav>
+  <div id="mode-verif" style="display:grid;gap:20px">
+  <section class="load" aria-label="Carga de archivos">
+    <label class="drop" id="drop-bime" for="in-bime">
+      <h3><span class="n">1</span> Base BIME</h3>
+      <p class="hint">Archivo .xls o .xlsx exportado de la BIME (Vigentes). Se lee en tu navegador, no se envía a ningún lado.</p>
+      <div class="state" id="bime-state">Ningún archivo cargado</div>
+      <input type="file" id="in-bime" accept=".xls,.xlsx,.xlsm,.csv">
+    </label>
+    <label class="drop" id="drop-ppt" for="in-ppt">
+      <h3><span class="n">2</span> Organigramas</h3>
+      <p class="hint">Uno o más .pptx. Se leen las cajas y las líneas del archivo; las punteadas se ignoran.</p>
+      <ul class="filelist" id="ppt-list"></ul>
+      <input type="file" id="in-ppt" accept=".pptx" multiple>
+    </label>
+  </section>
+  <div class="bar">
+    <label><input type="checkbox" id="opt-combine"> Analizar todos los PPT como un solo organigrama</label>
+    <label><input type="checkbox" id="opt-other"> Incluir unidades de otro tipo de administración (descentralizados, etc.)</label>
+    <button class="btn primary" id="btn-run" disabled>Ejecutar</button>
+    <span class="msg" id="msg"></span>
+  </div>
+  <div id="demo-note" class="demo" hidden></div>
+  <datalist id="roots"></datalist>
+  <div id="results" style="display:grid;gap:20px"></div>
+  </div>
+  <div id="mode-cortes" style="display:grid;gap:20px" hidden>
+    <p class="sub" style="margin:0;font-size:14px">Muestra qué organismos cambiaron su estructura entre dos exports de la BIME: unidades nuevas, dadas de baja, renombradas, con otra dependencia, otro rango u otra clase, y normas de estructura nuevas. Cada vez que cargás una BIME nueva en «Verificar organigramas», la anterior queda guardada acá como corte de referencia.</p>
+    <section class="load" aria-label="Cortes a comparar">
+      <label class="drop" id="drop-old" for="in-old">
+        <h3><span class="n">A</span> Corte anterior (último chequeo)</h3>
+        <p class="hint">Export de la BIME de la última revisión. Si ya está guardado, no hace falta cargarlo.</p>
+        <div class="state" id="old-state">Ningún corte cargado</div>
+        <input type="file" id="in-old" accept=".xls,.xlsx">
+      </label>
+      <label class="drop" id="drop-new" for="in-new">
+        <h3><span class="n">B</span> Corte nuevo</h3>
+        <p class="hint">Por defecto, la BIME cargada en «Verificar organigramas». Podés cargar otra.</p>
+        <div class="state" id="new-state">Ningún corte cargado</div>
+        <input type="file" id="in-new" accept=".xls,.xlsx">
+      </label>
+    </section>
+    <div class="bar"><button class="btn primary" id="btn-diff" disabled>Ejecutar</button><span class="msg" id="msg-diff"></span></div>
+    <div id="diff-results" style="display:grid;gap:20px"></div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const E = window.OrgEngine;
+  const S = { bime: null, bimeName: '', ppts: [], demo: false, groups: [] };
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = n => new Intl.NumberFormat('es-AR').format(n);
+  const msg = (t, err) => { const m = $('#msg'); m.textContent = t || ''; m.classList.toggle('err', !!err); };
+
+  const SEV = { dependencia: 'crit', multiPadre: 'crit', sinPadre: 'crit', noBime: 'crit', fuera: 'crit', denominacion: 'warn', variantes: 'warn', rango: 'note', sinConexion: 'note', info: 'info' };
+  const RANK = { crit: 3, warn: 2, note: 1, info: 0, ok: 0 };
+  function status(row) {
+    let sev = 'ok'; for (const i of row.issues) if (RANK[SEV[i.type]] > RANK[sev]) sev = SEV[i.type];
+    const t = new Set(row.issues.map(i => i.type));
+    let label = 'Correcta';
+    if (t.has('noBime')) label = 'No está en BIME';
+    else if (t.has('fuera')) label = 'No depende de la raíz';
+    else if (t.has('dependencia') || t.has('multiPadre') || t.has('sinPadre')) label = 'Dependencia';
+    else if (t.has('denominacion')) label = 'Denominación';
+    else if (t.has('variantes')) label = 'Escrita distinto';
+    else if (t.has('rango')) label = 'Rango gráfico';
+    else if (t.has('sinConexion')) label = 'Sin conexión';
+    return { sev, label };
+  }
+
+  // ---------- BIME guardada en este navegador ----------
+  const DB = {
+    open() { return new Promise((res, rej) => { try { const r = indexedDB.open('verificador-bime', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+    async get(k) { const db = await DB.open(); return new Promise((res, rej) => { const t = db.transaction('kv').objectStore('kv').get(k); t.onsuccess = () => res(t.result); t.onerror = () => rej(t.error); }); },
+    async set(k, v) { const db = await DB.open(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+    async del(k) { const db = await DB.open(); return new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => res(); t.onerror = () => res(); }); }
+  };
+  const bimeDate = name => { const m = /(20\d{2})(\d{2})(\d{2})/.exec(name || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+  function bimeLabel(name, n, rows, extra) { const d = bimeDate(name); return name + (d ? ' (corte ' + d + ')' : '') + ' · ' + fmt(n) + ' unidades' + (rows ? ' (' + fmt(rows) + ' filas)' : '') + (extra || ''); }
+
+  // ---------- carga ----------
+  function setupDrop(zone, input, handler) {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); handler([...e.dataTransfer.files]); });
+    input.addEventListener('change', () => { handler([...input.files]); input.value = ''; });
+  }
+  setupDrop($('#drop-bime'), $('#in-bime'), fs => fs[0] && loadBime(fs[0]));
+  setupDrop($('#drop-ppt'), $('#in-ppt'), loadPpts);
+
+  function parseInWorker(buf) {
+    return new Promise((res, rej) => {
+      let w; try { w = new Worker('worker.js'); } catch (e) { return rej(e); }
+      w.onmessage = e => { w.terminate(); e.data.ok ? res(e.data) : rej(new Error(e.data.error)); };
+      w.onerror = e => { w.terminate(); rej(new Error(e.message || 'worker')); };
+      w.postMessage({ buf }, [buf]);
+    });
+  }
+  async function loadBime(file) {
+    clearDemo();
+    $('#bime-state').textContent = 'Leyendo ' + file.name + '… (puede tardar unos segundos)';
+    $('#btn-run').disabled = true;
+    const t0 = performance.now();
+    try {
+      const buf = await file.arrayBuffer();
+      let units, rowCount;
+      try { const r = await parseInWorker(buf.slice(0)); units = r.units; rowCount = r.rowCount; }
+      catch (e) { await new Promise(r => setTimeout(r, 30)); const b = E.parseBime(XLSX, new Uint8Array(buf)); units = b.units; rowCount = b.rowCount; }
+      S.bime = E.indexBime(units, rowCount); S.bimeName = file.name;
+      $('#bime-state').textContent = bimeLabel(file.name, units.length, rowCount, ' · ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s');
+      try {
+        const prev = await DB.get('bime').catch(() => null);
+        if (prev && prev.name !== file.name) { await DB.set('bimePrev', prev); C.old = { bime: E.indexBime(prev.units, prev.rowCount), name: prev.name, saved: prev.saved }; }
+        await DB.set('bime', { name: file.name, units, rowCount, saved: new Date().toISOString() }); $('#bime-state').textContent += ' · guardada en este navegador'; } catch (e) { /* sin almacenamiento: se usa solo en esta sesión */ }
+      fillRoots(); cortesState();
+    } catch (e) {
+      $('#bime-state').textContent = 'No se pudo leer el archivo: ' + e.message + '. Probá exportarlo de nuevo o guardarlo como .xlsx.';
+    }
+    refreshRun();
+  }
+  async function loadPpts(files) {
+    clearDemo();
+    for (const f of files) {
+      if (!/\.pptx$/i.test(f.name)) { msg(f.name + ': solo se aceptan .pptx (si es .ppt, guardalo como .pptx).', true); continue; }
+      try {
+        const data = await E.parsePptx(JSZip, DOMParser, await f.arrayBuffer(), f.name);
+        S.ppts = S.ppts.filter(p => p.name !== f.name); S.ppts.push({ name: f.name, data, file: f });
+      } catch (e) { msg(f.name + ': no se pudo leer (' + e.message + ').', true); }
+    }
+    renderPptList(); refreshRun();
+  }
+  function renderPptList() {
+    if (window.__nxArchListo && window.NX) NX.archivos.guardar('ver', S.ppts.filter(p => p.file).map(p => ({ k: p.name, f: p.file })));
+    const ul = $('#ppt-list');
+    ul.innerHTML = S.ppts.length ? S.ppts.map((p, i) => {
+      const org = p.data.slides.filter(s => s.isOrg).length;
+      return '<li><span>' + esc(p.name) + ' <span class="sub">· ' + org + ' diap. con organigrama</span></span><button type="button" data-rm="' + i + '" aria-label="Quitar ' + esc(p.name) + '">✕</button></li>';
+    }).join('') : '<li class="sub">Ningún archivo cargado</li>';
+  }
+  $('#ppt-list').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; e.preventDefault(); S.ppts.splice(+b.dataset.rm, 1); renderPptList(); refreshRun(); });
+  function refreshRun() { $('#btn-run').disabled = !(S.bime && S.ppts.length); }
+  function clearDemo() {
+    if (!S.demo) return;
+    S.demo = false; S.bime = null; S.ppts = []; S.groups = [];
+    $('#demo-note').hidden = true; $('#results').innerHTML = ''; $('#bime-state').textContent = 'Ningún archivo cargado'; renderPptList();
+  }
+  const ROOT_J = /^(MINISTERIO|SECRETARIA|SUBSECRETARIA|ORGANISMO|PRESIDENCIA|VICEPRESIDENCIA|JEFATURA GABINETE DE MINISTROS|VICEJEFATURA|SECRETARIA GENERAL|SECRETARIA EJECUTIVA|SUPERINTENDENCIA|INSTITUTO|ENTE PUBLICO NO ESTATAL)$/;
+  function fillRoots() {
+    const opts = S.bime.units.filter(u => ROOT_J.test(E.key(u.jerarquia)) || (+u.nivel && +u.nivel <= 2));
+    $('#roots').innerHTML = opts.map(u => '<option value="' + esc(rootLabel(u)) + '"></option>').join('');
+  }
+  const rootLabel = u => u.unidad + ' · ' + u.jurisdiccion + ' [' + u.id + ']';
+
+  $('#btn-run').addEventListener('click', run);
+  $('#opt-combine').addEventListener('change', () => { if (S.groups.length) run(); });
+  $('#opt-other').addEventListener('change', () => { S.groups.forEach(g => g.includeOther = $('#opt-other').checked); if (S.groups.length) renderAll(); });
+
+  function run() {
+    const combine = $('#opt-combine').checked;
+    const lists = combine ? [S.ppts] : S.ppts.map(p => [p]);
+    S.groups = lists.map((l, i) => ({ id: 'g' + i, ppts: l, rootId: null, includeOther: $('#opt-other').checked }));
+    renderAll();
+  }
+  function renderAll() {
+    msg('Comparando…');
+    setTimeout(() => {
+      const box = $('#results'); box.innerHTML = '';
+      const els = [];
+      for (const g of S.groups) {
+        try {
+          g.res = E.compare(S.bime, g.ppts.map(p => p.data), { rootId: g.rootId, sameAdmin: !g.includeOther });
+          els.push(renderGroup(g));
+          try { NX.hist.add(nxEntradaVer(g, sheets(g))); } catch (e) { console.warn(e); }
+        } catch (e) { console.error(e); g.res = null; const d = document.createElement('div'); d.className = 'demo'; d.textContent = 'Error al analizar ' + g.ppts.map(p => p.name).join(', ') + ': ' + e.message; els.push(d); }
+      }
+      if (S.groups.length > 1) box.appendChild(renderBatch());
+      els.forEach(e => box.appendChild(e));
+      msg('');
+    }, 20);
+  }
+
+  // ---------- cuadro de la tanda ----------
+  function renderBatch() {
+    const el = document.createElement('section'); el.className = 'group';
+    const gs = S.groups.filter(g => g.res);
+    const n = (v, sev) => '<td class="num">' + (v ? '<b style="color:var(--' + sev + ')">' + fmt(v) + '</b>' : '<span class="sub">0</span>') + '</td>';
+    el.innerHTML = '<div class="ghead"><h2>Tanda de organigramas</h2><div class="meta">' + gs.length + ' organigramas contra ' + esc(S.bimeName) + '. Hacé clic en un organigrama para ir a su detalle.</div>' +
+      '<div class="ctrl"><button class="btn" data-act="xlsx-all">Excel de la tanda</button><span class="msg" data-msg></span></div></div>' +
+      '<div class="panel"><div class="tbl"><table class="batch"><thead><tr><th>Estado</th><th>Organigrama</th><th>Unidad raíz</th><th class="num">Unidades BIME</th><th class="num">Correctas</th><th class="num">Dependencia</th><th class="num">Denominación</th><th class="num">En PPT, no en BIME</th><th class="num">En BIME, no en PPT</th><th class="num">Rango</th><th class="num">Normas no citadas</th></tr></thead><tbody>' +
+      gs.map(g => { const sm = g.res.summary; const crit = sm.dependencia + sm.sobrantes + sm.faltantes, warn = sm.denominacion + sm.normasNoCitadas, note = sm.rango;
+        const st = crit ? chip('crit', 'Revisar') : warn ? chip('warn', 'Ajustes menores') : note ? chip('note', 'Revisar rango') : chip('ok', 'Coincide');
+        return '<tr><td>' + st + '</td><td><a href="#' + g.id + '" data-jump="' + g.id + '">' + esc(g.ppts.map(p => p.name).join(' · ')) + '</a></td><td>' + esc(g.res.root ? g.res.root.unidad : '') + '</td><td class="num">' + fmt(g.res.scope.length) + '</td><td class="num">' + fmt(sm.ok) + '</td>' +
+          n(sm.dependencia, 'crit') + n(sm.denominacion, 'warn') + n(sm.sobrantes, 'crit') + n(sm.faltantes, 'crit') + n(sm.rango, 'note') + n(sm.normasNoCitadas, 'warn') + '</tr>'; }).join('') +
+      '</tbody></table></div></div>';
+    el.addEventListener('click', e => {
+      const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (e.target.closest('[data-act=xlsx-all]')) exportBatch(el.querySelector('[data-msg]'));
+    });
+    return el;
+  }
+  async function saveXlsx(wb, name, out) {
+    const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    try {
+      const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+      if (dl) { await dl.save({ filename: name, data: new Blob([data]) }); out.textContent = 'Excel guardado.'; return; }
+    } catch (e) { if (e && e.code === 'declined') { out.textContent = 'Descarga cancelada.'; return; } }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); out.textContent = 'Si no se descargó, usá «Copiar observaciones» y pegá en Excel.'; }
+    catch (e) { out.textContent = 'La descarga no está disponible acá.'; }
+  }
+  const addSheet = (wb, n, aoa) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = (aoa[0] || []).map((_, i) => ({ wch: Math.min(60, Math.max(10, ...aoa.map(r => String(r[i] == null ? '' : r[i]).length))) })); XLSX.utils.book_append_sheet(wb, ws, n); };
+  function exportBatch(out) {
+    const wb = XLSX.utils.book_new(); const gs = S.groups.filter(g => g.res);
+    const res = [['Organigrama', 'Unidad raíz', 'Unidades BIME', 'Correctas', 'Dependencia', 'Denominación', 'En PPT y no en BIME', 'En BIME y no en PPT', 'Rango gráfico', 'Normas vigentes no citadas']];
+    gs.forEach(g => { const sm = g.res.summary; res.push([g.ppts.map(p => p.name).join(' · '), g.res.root ? g.res.root.unidad : '', g.res.scope.length, sm.ok, sm.dependencia, sm.denominacion, sm.sobrantes, sm.faltantes, sm.rango, sm.normasNoCitadas]); });
+    addSheet(wb, 'Resumen tanda', [['BIME', S.bimeName], ['Fecha de verificación', new Date().toLocaleDateString('es-AR')], []].concat(res));
+    let obs = null, falt = null;
+    gs.forEach(g => { const sh = sheets(g), org = g.res.root ? g.res.root.unidad : g.ppts[0].name;
+      if (!obs) obs = [['Organismo'].concat(sh.Observaciones[0])]; sh.Observaciones.slice(1).forEach(r => obs.push([org].concat(r)));
+      if (!falt) falt = [['Organismo'].concat(sh.Faltantes[0])]; sh.Faltantes.slice(1).forEach(r => falt.push([org].concat(r))); });
+    addSheet(wb, 'Observaciones', obs || [['Sin observaciones']]); addSheet(wb, 'Faltantes', falt || [['Sin faltantes']]);
+    saveXlsx(wb, 'Verificacion BIME - tanda ' + new Date().toISOString().slice(0, 10) + '.xlsx', out);
+  }
+
+  // ---------- render de un análisis ----------
+  function renderGroup(g) {
+    const r = g.res, sm = r.summary, el = document.createElement('section');
+    el.className = 'group'; el.id = g.id;
+    const issues = r.rows.filter(x => status(x).sev !== 'ok' && status(x).sev !== 'info');
+    const files = g.ppts.map(p => p.name).join(' · ');
+    const root = r.root;
+    el.innerHTML =
+      '<div class="ghead">' +
+        '<h2>' + esc(root ? root.unidad : 'Sin unidad raíz identificada') + '</h2>' +
+        '<div class="meta">' + esc(files) + (root ? ' · Alcance BIME: ' + fmt(r.scope.length) + ' unidades bajo «' + esc(root.unidad) + '» (' + esc(root.tipoadministracion) + ')' + (r.contexto && r.contexto.length ? ' · Dependencia superior graficada: ' + esc(r.contexto.join(' › ')) + ' (BIME: reporta a ' + esc(root.reportaa) + ')' : '') + (g.includeOther ? ', incluye otros tipos de administración' : '') : '') + '</div>' +
+        '<div class="ctrl"><label for="' + g.id + '-root">Unidad raíz (de la que dependen las unidades que se controlan)</label><input type="text" id="' + g.id + '-root" list="roots" value="' + esc(root ? rootLabel(root) : '') + '" placeholder="Buscá un ministerio, secretaría u organismo">' +
+        '<button class="btn" data-act="root">Aplicar raíz</button><button class="btn primary" data-act="nxinf">Informe Word</button><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="copy">Copiar observaciones</button><span class="msg" data-msg></span></div>' +
+      '</div>' +
+      '<div class="kpis">' +
+        kpi('ok', sm.ok, 'Correctas (nombre, dependencia y rango)', 'todas') +
+        kpi('crit', sm.dependencia, 'Dependencia distinta o sin línea', 'obs') +
+        kpi('warn', sm.denominacion, 'Denominación distinta', 'obs') +
+        kpi('crit', sm.sobrantes, 'En el PPT y no en la BIME', 'obs') +
+        kpi('crit', sm.faltantes, 'En la BIME y no en el PPT', 'falt') +
+        kpi('note', sm.rango, 'Banda de rango distinta a la BIME', 'obs') +
+        kpi('warn', sm.normasNoCitadas, 'Normas vigentes no citadas en el PPT', 'normas') +
+      '</div>' +
+      '<div class="tabs" role="tablist">' +
+        tab('obs', 'Observaciones', issues.length, true) + tab('falt', 'Faltantes', r.missing.length) + tab('todas', 'Todas las unidades', r.rows.length) +
+        tab('normas', 'Normas') + tab('cant', 'Cantidades') + tab('diap', 'Diapositivas') +
+      '</div>' +
+      panel('obs', obsPanel(r, issues), true) + panel('falt', faltPanel(r)) + panel('todas', allPanel(r)) +
+      panel('normas', normPanel(r)) + panel('cant', cantPanel(r)) + panel('diap', '');
+    const show = name => {
+      el.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === name));
+      el.querySelectorAll('.panel').forEach(p => p.hidden = p.dataset.panel !== name);
+      if (name === 'diap') { const p = el.querySelector('[data-panel=diap]'); if (!p.dataset.done) { p.innerHTML = slidesPanel(g); p.dataset.done = 1; } }
+    };
+    el.addEventListener('click', e => {
+      const t = e.target.closest('[data-tab]'); if (t) { show(t.dataset.tab); return; }
+      const k = e.target.closest('[data-go]'); if (k) { show(k.dataset.go); return; }
+      const a = e.target.closest('[data-act]'); if (!a) return;
+      if (a.dataset.act === 'root') {
+        const v = el.querySelector('#' + g.id + '-root').value; const m = /\[([^\]]+)\]\s*$/.exec(v);
+        if (!m || !S.bime.byId.has(m[1])) { el.querySelector('[data-msg]').textContent = 'Elegí una unidad de la lista desplegable.'; return; }
+        g.rootId = m[1]; renderAll();
+      } else if (a.dataset.act === 'nxinf') NX.informe.emitir(nxEntradaVer(g, sheets(g)));
+      else if (a.dataset.act === 'xlsx') exportXlsx(g, el.querySelector('[data-msg]'));
+      else if (a.dataset.act === 'copy') copyObs(g, el.querySelector('[data-msg]'));
+    });
+    el.addEventListener('input', e => {
+      const f = e.target.closest('[data-filter]'); if (!f) return;
+      const q = E.key(f.value); const tb = el.querySelector('#' + f.dataset.filter);
+      tb.querySelectorAll('tbody tr').forEach(tr => { tr.hidden = q && !E.key(tr.textContent).includes(q); });
+    });
+    el.addEventListener('change', e => {
+      if (e.target.matches('[data-hist]')) el.querySelectorAll('tr[data-old]').forEach(tr => tr.hidden = !e.target.checked);
+    });
+    return el;
+  }
+  const kpi = (sev, n, label, go) => '<button class="kpi ' + sev + (n ? ' on' : '') + '" data-go="' + go + '"><b>' + fmt(n) + '</b><span>' + esc(label) + '</span></button>';
+  const tab = (id, label, c, on) => '<button class="tab" role="tab" data-tab="' + id + '" aria-selected="' + (!!on) + '">' + esc(label) + (c != null ? '<span class="c">' + fmt(c) + '</span>' : '') + '</button>';
+  const panel = (id, html, on) => '<div class="panel" data-panel="' + id + '"' + (on ? '' : ' hidden') + '>' + html + '</div>';
+  const chip = (sev, label) => '<span class="chip ' + sev + '">' + esc(label) + '</span>';
+  const slidesOf = row => esc(row.slides.join(', '));
+
+  function diffHtml(diff, side) {
+    return diff.map(d => d.t === '=' ? esc(d.w) : (side === 'bime' && d.t === '-') ? '<del class="d">' + esc(d.w) + '</del>' : (side === 'ppt' && d.t === '+') ? '<ins class="d">' + esc(d.w) + '</ins>' : '').filter(Boolean).join(' ');
+  }
+  function issueHtml(i, row) {
+    let h = '<div class="issue"><div>' + chip(SEV[i.type], i.msg) + '</div>';
+    if (i.type === 'denominacion') h += '<div class="sub">BIME: ' + diffHtml(i.diff, 'bime') + '</div><div class="sub">PPT: ' + diffHtml(i.diff, 'ppt') + '</div>';
+    if (i.type === 'dependencia') h += '<div class="sub">PPT: ' + esc(i.ppt.join(' / ')) + '</div><div class="sub">BIME: ' + esc(E.upperEs(row.expectedParent || '')) + '</div>';
+    if (i.type === 'multiPadre') h += '<div class="sub">' + esc(i.ppt.join(' · ')) + '</div>';
+    if (i.type === 'sinPadre') h += '<div class="sub">BIME: reporta a ' + esc(E.upperEs(row.expectedParent || '')) + '</div>';
+    if (i.type === 'variantes') h += '<div class="sub">' + i.variants.map(esc).join('<br>') + '</div>';
+    return h + '</div>';
+  }
+  function obsPanel(r, issues) {
+    if (!issues.length) return '<p class="empty">Todas las unidades graficadas coinciden con la BIME en denominación, dependencia y rango.</p>';
+    issues.sort((a, b) => RANK[status(b).sev] - RANK[status(a).sev]);
+    return '<div class="tools"><input type="search" placeholder="Filtrar" data-filter="t-obs-' + r.scope.length + '" aria-label="Filtrar observaciones"></div>' +
+      '<div class="tbl"><table id="t-obs-' + r.scope.length + '"><thead><tr><th>Estado</th><th>Unidad en el organigrama</th><th>Observaciones</th><th>Diap.</th></tr></thead><tbody>' +
+      issues.map(x => { const st = status(x); return '<tr><td>' + chip(st.sev, st.label) + '</td><td>' + esc(x.text) + (x.unit && x.how === 'aproximado' ? '<div class="sub">Emparejada con: ' + esc(x.unit.unidad) + '</div>' : '') + '</td><td>' + x.issues.filter(i => i.type !== 'info').map(i => issueHtml(i, x)).join('') + '</td><td class="num">' + slidesOf(x) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+  }
+  function faltPanel(r) {
+    const nota = r.sinGraficar && r.sinGraficar.length ? '<p class="sub">No se cuentan como faltantes porque no tienen unidades a cargo y por criterio no se grafican: ' + r.sinGraficar.map(u => esc(u.unidad)).join(', ') + '.</p>' : '';
+    if (!r.missing.length) return '<p class="empty">Todas las unidades de la BIME en el alcance están graficadas.</p>' + nota;
+    return nota + '<div class="tbl"><table><thead><tr><th>Unidad (BIME)</th><th>Reporta a</th><th>Jerarquía</th><th>Clase</th><th>Norma vigente</th><th>Posible caja en el PPT</th></tr></thead><tbody>' +
+      r.missing.map(m => { const u = m.unit, l = E.lastNorm(u); return '<tr><td>' + esc(u.unidad) + '</td><td>' + esc(u.reportaa) + '</td><td>' + esc(E.abbr(u.jerarquia)) + '</td><td>' + esc(u.clase) + '</td><td>' + (l ? esc(l.key) : '') + '</td><td>' + (m.suggestion ? esc(m.suggestion.text) + ' <span class="sub">(' + Math.round(m.suggestion.score * 100) + '% similar)</span>' : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+  }
+  function allPanel(r) {
+    const id = 't-all-' + r.scope.length;
+    const rows = r.rows.slice().sort((a, b) => (+((a.unit || {}).nivel) || 99) - (+((b.unit || {}).nivel) || 99));
+    return '<div class="tools"><input type="search" placeholder="Filtrar por nombre, jerarquía, norma…" data-filter="' + id + '" aria-label="Filtrar unidades"></div>' +
+      '<div class="tbl"><table id="' + id + '"><thead><tr><th>Estado</th><th>Organigrama</th><th>BIME</th><th>Reporta a (PPT)</th><th>Reporta a (BIME)</th><th>Jerarquía</th><th>Clase</th><th>Norma vigente</th><th>Diap.</th></tr></thead><tbody>' +
+      rows.map(x => { const st = status(x), u = x.unit, l = u && E.lastNorm(u);
+        return '<tr><td>' + chip(st.sev, st.label) + '</td><td>' + esc(x.text) + '</td><td>' + esc(u ? u.unidad : '') + '</td><td>' + esc(x.parentsPpt.map(p => p.text).join(' / ')) + '</td><td>' + esc(u ? u.reportaa : '') + '</td><td>' + esc(u ? E.abbr(u.jerarquia) : '') + '</td><td>' + esc(u ? u.clase : '') + '</td><td>' + (l ? esc(l.key) : '') + '</td><td class="num">' + slidesOf(x) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+  }
+  function normPanel(r) {
+    const notCited = r.scope.filter(u => { const l = E.lastNorm(u); return l && !r.normRows.find(n => n.key === l.key && n.ppt); });
+    const rows = r.normRows.slice().sort((a, b) => ((b.ppt || (b.bime && b.bime.asLast)) ? 1 : 0) - ((a.ppt || (a.bime && a.bime.asLast)) ? 1 : 0));
+    let h = '<p class="sub">«Norma vigente» es la más reciente que la BIME registra en la estructura de cada unidad (columna nestructura). Las normas del PPT se leen de todo el texto de las diapositivas, incluidas las tablas.</p>';
+    h += '<h3 class="sec">Unidades cuya norma vigente no aparece en el PPT</h3>';
+    h += notCited.length ? '<div class="tbl"><table><thead><tr><th>Unidad</th><th>Norma vigente (BIME)</th><th>Historial en la BIME</th></tr></thead><tbody>' +
+      notCited.map(u => '<tr><td>' + esc(u.unidad) + '</td><td>' + esc(E.lastNorm(u).key) + '</td><td class="sub">' + esc(u.normas.map(n => n.name).join(' · ')) + '</td></tr>').join('') + '</tbody></table></div>'
+      : '<p class="empty">Todas las normas vigentes de la BIME están citadas en el PPT.</p>';
+    h += '<div class="tools"><h3 class="sec">Normas: PPT y BIME</h3><label class="sub"><input type="checkbox" data-hist> Mostrar normas que solo figuran en el historial</label></div>';
+    h += '<div class="tbl"><table><thead><tr><th>Norma</th><th>Citada en el PPT</th><th class="num">Unidades donde es la vigente</th><th class="num">Unidades con la norma en su historial</th></tr></thead><tbody>' +
+      rows.map(n => { const old = !n.ppt && !(n.bime && n.bime.asLast);
+        const name = n.bime && n.bime.url ? '<a href="' + esc(n.bime.url) + '" target="_blank" rel="noopener">' + esc(n.key) + '</a>' : esc(n.key);
+        return '<tr' + (old ? ' data-old hidden' : '') + '><td>' + name + '</td><td>' + (n.ppt ? chip('ok', 'Sí') + ' <span class="sub">' + esc([...n.ppt.raws].join(', ')) + '</span>' : chip(n.bime && n.bime.asLast ? 'warn' : 'info', 'No')) + '</td><td class="num">' + (n.bime ? n.bime.asLast : 0) + '</td><td class="num">' + (n.bime ? n.bime.units.length : 0) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+    return h;
+  }
+  function cantPanel(r) {
+    const c = r.counts, cl = c.porClase, apoyo = cl['Apoyo'] || 0, control = cl['Control'] || 0, sust = cl['Sustantiva'] || 0, tot = c.unidades || 1;
+    const pct = n => Math.round(n * 100 / tot) + '%';
+    let h = '<p class="sub">Según la BIME para el alcance analizado. Las autoridades superiores (Ministerio, Secretarías, Subsecretarías y unidades con ese rango) y las unidades de tipo especial (Cuerpo AG, Consejos, Comisiones, etc.) se cuentan aparte, igual que en el cuadro de unidades ADP+UAI.</p>';
+    h += '<div class="stats">' + stat(c.unidades, 'Unidades (ADP + UAI)') + stat(sust, 'Sustantivas · ' + pct(sust)) + stat(apoyo + control, 'Apoyo + Control · ' + pct(apoyo + control)) + stat(apoyo, 'Apoyo') + stat(control, 'Control') + stat(c.autoridades.length, 'Autoridades superiores') + stat(c.especiales.length, 'Unidades de tipo especial') + '</div>';
+    const jers = Object.keys(c.porJer).sort((a, b) => c.porJer[b] - c.porJer[a]);
+    const clases = Object.keys(cl).sort();
+    h += '<div class="cols2"><div><h3 class="sec">Jerarquía × clase</h3><div class="tbl"><table><thead><tr><th>Jerarquía</th>' + clases.map(x => '<th class="num">' + esc(x) + '</th>').join('') + '<th class="num">Total</th></tr></thead><tbody>' +
+      jers.map(j => '<tr><td>' + esc(j) + '</td>' + clases.map(x => '<td class="num">' + (c.cruz[j][x] || '') + '</td>').join('') + '<td class="num">' + c.porJer[j] + '</td></tr>').join('') +
+      '<tr class="tot"><td>Total</td>' + clases.map(x => '<td class="num">' + cl[x] + '</td>').join('') + '<td class="num">' + c.unidades + '</td></tr></tbody></table></div></div>';
+    h += '<div><h3 class="sec">Autoridades superiores y unidades especiales</h3><div class="tbl"><table><thead><tr><th>Unidad</th><th>Jerarquía</th><th>Clase</th></tr></thead><tbody>' +
+      c.autoridades.slice().sort((a, b) => (+a.nivel || 99) - (+b.nivel || 99)).concat(c.especiales).map(u => '<tr><td>' + esc(u.unidad) + '</td><td>' + esc(clean(u.tipo) || u.jerarquia) + '</td><td>' + esc(u.clase) + '</td></tr>').join('') + '</tbody></table></div></div></div>';
+    const sups = Object.keys(c.porSuperior);
+    h += '<h3 class="sec">Unidades por autoridad superior (columna unidadsuperior)</h3><div class="tbl"><table><thead><tr><th>Autoridad superior</th>' + jers.map(j => '<th class="num">' + esc(j) + '</th>').join('') + '<th class="num">Total</th></tr></thead><tbody>' +
+      sups.map(s => { const o = c.porSuperior[s]; const t = Object.values(o).reduce((a, b) => a + b, 0); return '<tr><td>' + esc(s) + '</td>' + jers.map(j => '<td class="num">' + (o[j] || '') + '</td>').join('') + '<td class="num">' + t + '</td></tr>'; }).join('') +
+      '<tr class="tot"><td>Total</td>' + jers.map(j => '<td class="num">' + c.porJer[j] + '</td>').join('') + '<td class="num">' + c.unidades + '</td></tr></tbody></table></div>';
+    return h;
+  }
+  const clean = s => String(s == null ? '' : s).trim();
+  const stat = (n, l) => '<div class="stat"><b>' + fmt(n) + '</b><span>' + esc(l) + '</span></div>';
+
+  // ---------- diapositivas ----------
+  const SEVCOL = { ok: 'var(--ok)', warn: 'var(--warn)', crit: 'var(--crit)', note: 'var(--note)', info: 'var(--ok)' };
+  const SEVBG = { ok: '#eef7f1', warn: '#fff5e3', crit: '#fdecea', note: '#eaf0fb', info: '#eef7f1' };
+  function slidesPanel(g) {
+    const byid = new Map(g.res.rows.map(r => [r.node.id, r]));
+    let h = '<div class="legend"><span><i style="border-color:var(--ok);background:#eef7f1"></i>Correcta</span><span><i style="border-color:var(--warn);background:#fff5e3"></i>Denominación</span><span><i style="border-color:var(--crit);background:#fdecea"></i>Dependencia o no está en BIME</span><span><i style="border-color:var(--note);background:#eaf0fb"></i>Rango gráfico</span><span><i style="border-color:#999;background:#fff"></i>Caja no considerada unidad</span><span>Las líneas grises son las que se usaron para deducir dependencias.</span></div><div class="slides">';
+    for (const p of g.ppts) for (const s of p.data.slides) {
+      if (!s.isOrg) continue;
+      const k = 1 / 1000, W = s.W * k, fs = W / 120;
+      const xs = [], ys = [];
+      s.units.forEach(b => { xs.push(b.x * k, (b.x + b.w) * k); ys.push(b.y * k, (b.y + b.h) * k); });
+      s.pieces.forEach(pc => { xs.push(pc.a[0] * k, pc.b[0] * k); ys.push(pc.a[1] * k, pc.b[1] * k); });
+      const m = W / 60, vx = Math.max(0, Math.min(...xs) - m), vy = Math.max(0, Math.min(...ys) - m), vw = Math.min(W, Math.max(...xs) + m) - vx, vh = Math.max(...ys) + m - vy;
+      let svg = '<svg viewBox="' + [vx, vy, vw, vh].map(v => v.toFixed(1)).join(' ') + '" style="width:' + Math.max(55, Math.min(100, vw / W * 100)).toFixed(0) + '%" role="img" aria-label="Diapositiva ' + s.index + '">';
+      for (const pc of s.pieces) svg += '<line x1="' + pc.a[0] * k + '" y1="' + pc.a[1] * k + '" x2="' + pc.b[0] * k + '" y2="' + pc.b[1] * k + '" stroke="#8a8f9c" stroke-width="' + (W / 900) + '"/>';
+      for (const b0 of s.units) {
+        const b = { x: b0.x * k, y: b0.y * k, w: b0.w * k, h: b0.h * k, text: b0.text, raw: b0.raw, dash: b0.dash };
+        const row = byid.get(b0.nodeId); const st = row ? status(row) : null;
+        const col = st ? SEVCOL[st.sev] : '#999', bg = st ? SEVBG[st.sev] : '#fff';
+        const tip = b.text + (row ? '\n' + st.label + (row.issues.length ? ': ' + row.issues.map(i => i.msg).join('; ') : '') : '');
+        svg += '<g><title>' + esc(tip) + '</title><rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" fill="' + bg + '" stroke="' + col + '" stroke-width="' + (W / (st && st.sev !== 'ok' ? 350 : 700)) + '"' + (b.dash && b.dash !== 'solid' ? ' stroke-dasharray="' + W / 200 + '"' : '') + '/>';
+        const lines = wrap(b.raw || b.text, Math.max(8, Math.floor(b.w / (fs * 0.56))));
+        const lh = fs * 1.1, y0 = b.y + b.h / 2 - (lines.length - 1) * lh / 2 + fs * 0.35;
+        svg += '<text x="' + (b.x + b.w / 2) + '" font-size="' + fs + '" text-anchor="middle" fill="#1d2647" font-family="Archivo, Arial Narrow, sans-serif">' + lines.map((l, i) => '<tspan x="' + (b.x + b.w / 2) + '" y="' + (y0 + i * lh) + '">' + esc(l) + '</tspan>').join('') + '</text></g>';
+      }
+      svg += '</svg>';
+      h += '<div class="slide"><div class="cap">' + esc(p.name) + ' · diapositiva ' + s.index + ' · ' + s.edges.length + ' dependencias detectadas' + (s.orphanTop && s.orphanTop.length ? ' · ' + s.orphanTop.length + ' cajas unidas por una línea sin superior' : '') + '</div>' + svg + '</div>';
+    }
+    return h + '</div>';
+  }
+  function wrap(text, n) {
+    const out = [];
+    for (const para of String(text).split('\n')) {
+      let cur = '';
+      for (const w of para.split(/\s+/).filter(Boolean)) { if ((cur + ' ' + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+      if (cur) out.push(cur);
+    }
+    return out.slice(0, 6);
+  }
+
+  // ---------- exportación ----------
+  function sheets(g) {
+    const r = g.res;
+    const plain = i => i.msg + (i.type === 'denominacion' ? ' | BIME: ' + r.rows.find(x => x.issues.includes(i)).expected : '') + (i.ppt ? ' | PPT: ' + i.ppt.join(' / ') : '');
+    const obs = [['Estado', 'Unidad en el organigrama', 'Unidad BIME', 'Denominación esperada', 'Reporta a (PPT)', 'Reporta a (BIME)', 'Observaciones', 'Diapositivas']];
+    for (const x of r.rows) { const st = status(x); if (st.sev === 'ok' || st.sev === 'info') continue; obs.push([st.label, x.text, x.unit ? x.unit.unidad : '', x.expected || '', x.parentsPpt.map(p => p.text).join(' / '), x.unit ? x.unit.reportaa : '', x.issues.filter(i => i.type !== 'info').map(plain).join(' || '), x.slides.join(', ')]); }
+    const all = [['Estado', 'Organigrama', 'BIME', 'idunidad', 'Reporta a (PPT)', 'Reporta a (BIME)', 'Jerarquía', 'Abrev.', 'Clase', 'Unidad superior', 'Norma vigente', 'Diapositivas']];
+    for (const x of r.rows) { const u = x.unit, l = u && E.lastNorm(u); all.push([status(x).label, x.text, u ? u.unidad : '', u ? u.id : '', x.parentsPpt.map(p => p.text).join(' / '), u ? u.reportaa : '', u ? u.jerarquia : '', u ? E.abbr(u.jerarquia) : '', u ? u.clase : '', u ? u.unidadsuperior : '', l ? l.key : '', x.slides.join(', ')]); }
+    const falt = [['Unidad (BIME)', 'idunidad', 'Reporta a', 'Jerarquía', 'Clase', 'Norma vigente', 'Posible caja en el PPT']];
+    for (const m of r.missing) { const u = m.unit, l = E.lastNorm(u); falt.push([u.unidad, u.id, u.reportaa, u.jerarquia, u.clase, l ? l.key : '', m.suggestion ? m.suggestion.text : '']); }
+    const nor = [['Norma', 'Citada en el PPT', 'Como figura en el PPT', 'Unidades donde es la vigente', 'Unidades con la norma en su historial']];
+    for (const n of r.normRows) nor.push([n.key, n.ppt ? 'Sí' : 'No', n.ppt ? [...n.ppt.raws].join(', ') : '', n.bime ? n.bime.asLast : 0, n.bime ? n.bime.units.length : 0]);
+    const c = r.counts, jers = Object.keys(c.porJer), clases = Object.keys(c.porClase);
+    const cant = [['Unidades (ADP+UAI)', c.unidades], ...clases.map(x => [x, c.porClase[x]]), ['Autoridades superiores', c.autoridades.length], ['Unidades de tipo especial', c.especiales.length], [], ['Jerarquía', ...clases, 'Total'], ...jers.map(j => [j, ...clases.map(x => c.cruz[j][x] || 0), c.porJer[j]]), [], ['Autoridad superior', ...jers, 'Total'], ...Object.keys(c.porSuperior).map(s => [s, ...jers.map(j => c.porSuperior[s][j] || 0), Object.values(c.porSuperior[s]).reduce((a, b) => a + b, 0)])];
+    const res = [['Organigrama(s)', g.ppts.map(p => p.name).join(' · ')], ['BIME', S.bimeName], ['Unidad raíz', r.root ? r.root.unidad : ''], ['Unidades en el alcance', r.scope.length], ['Correctas', r.summary.ok], ['Dependencia', r.summary.dependencia], ['Denominación', r.summary.denominacion], ['En PPT y no en BIME', r.summary.sobrantes], ['En BIME y no en PPT', r.summary.faltantes], ['Rango gráfico', r.summary.rango], ['Normas vigentes no citadas', r.summary.normasNoCitadas]];
+    return { Resumen: res, Observaciones: obs, Faltantes: falt, Unidades: all, Normas: nor, Cantidades: cant };
+  }
+  function exportXlsx(g, out) {
+    const wb = XLSX.utils.book_new();
+    for (const [n, aoa] of Object.entries(sheets(g))) addSheet(wb, n, aoa);
+    saveXlsx(wb, 'Verificacion BIME - ' + (g.res.root ? g.res.root.unidad : 'organigrama') + '.xlsx', out);
+  }
+  async function copyObs(g, out) {
+    const tsv = sheets(g).Observaciones.map(r => r.map(c => String(c == null ? '' : c).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(tsv); out.textContent = 'Copiado. Pegalo en Excel.'; }
+    catch (e) { out.textContent = 'No se pudo copiar desde acá.'; }
+  }
+
+  // ---------- NEXO: registro para el historial e informes ----------
+  function nxEntradaVer(g, sh) {
+    const r = g.res, sm = r.summary, root = r.root ? r.root.unidad : 'Organigrama';
+    const tab = (titulo, aoa) => ({ titulo, cols: aoa[0], filas: aoa.slice(1) });
+    const VC = self.VER_CRIT || {}, off = Object.keys(VC.off || {});
+    return { tool: 'ver', titulo: 'Verificación contra la BIME · ' + root, organismo: root, archivos: g.ppts.map(p => p.name).concat(S.bimeName ? ['BIME: ' + S.bimeName] : []),
+      clave: 'ver|' + g.ppts.map(p => p.name).join('|') + '|' + (r.root ? r.root.id : '') + '|' + S.bimeName,
+      kpis: [['Correctas', sm.ok], ['Dependencia', sm.dependencia], ['Denominación', sm.denominacion], ['En PPT y no en BIME', sm.sobrantes], ['En BIME y no en PPT', sm.faltantes], ['Rango gráfico', sm.rango], ['Normas no citadas', sm.normasNoCitadas]],
+      secciones: [tab('Observaciones', sh.Observaciones), tab('Faltantes', sh.Faltantes), { titulo: 'Cantidades', cols: ['Concepto', 'Cantidad'], filas: sh.Cantidades.filter(x => x.length === 2) }].concat(off.length ? [{ titulo: 'Controles desactivados por el administrador', texto: off.join(', ') }] : []) };
+  }
+  // ---------- comparar cortes ----------
+  const C = { old: null, nu: null, res: null };
+  document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.mode').forEach(x => x.setAttribute('aria-selected', x === b));
+    $('#mode-verif').hidden = b.dataset.mode !== 'verif'; $('#mode-cortes').hidden = b.dataset.mode !== 'cortes';
+    $('#mode-verif').style.display = b.dataset.mode === 'verif' ? 'grid' : 'none'; $('#mode-cortes').style.display = b.dataset.mode === 'cortes' ? 'grid' : 'none';
+    cortesState();
+  }));
+  function newCorte() { return C.nu || (S.bime && !S.demo ? { bime: S.bime, name: S.bimeName } : null); }
+  function cortesState() {
+    $('#old-state').textContent = C.old ? bimeLabel(C.old.name, C.old.bime.units.length) + (C.old.saved ? ' · guardado el ' + new Date(C.old.saved).toLocaleDateString('es-AR') : '') : 'Ningún corte cargado';
+    const n = newCorte(); $('#new-state').textContent = n ? bimeLabel(n.name, n.bime.units.length) : 'Ningún corte cargado';
+    $('#btn-diff').disabled = !(C.old && n);
+  }
+  async function readCorte(file, el) {
+    el.textContent = 'Leyendo ' + file.name + '…';
+    const buf = await file.arrayBuffer();
+    let r; try { r = await parseInWorker(buf.slice(0)); } catch (e) { const b = E.parseBime(XLSX, new Uint8Array(buf)); r = { units: b.units, rowCount: b.rowCount }; }
+    return { bime: E.indexBime(r.units, r.rowCount), name: file.name, units: r.units, rowCount: r.rowCount };
+  }
+  setupDrop($('#drop-old'), $('#in-old'), async fs => { if (!fs[0]) return; try { const c = await readCorte(fs[0], $('#old-state')); C.old = { bime: c.bime, name: c.name }; try { await DB.set('bimePrev', { name: c.name, units: c.units, rowCount: c.rowCount, saved: new Date().toISOString() }); } catch (e) {} } catch (e) { $('#old-state').textContent = 'No se pudo leer: ' + e.message; } cortesState(); });
+  setupDrop($('#drop-new'), $('#in-new'), async fs => { if (!fs[0]) return; try { const c = await readCorte(fs[0], $('#new-state')); C.nu = { bime: c.bime, name: c.name }; } catch (e) { $('#new-state').textContent = 'No se pudo leer: ' + e.message; } cortesState(); });
+  $('#btn-diff').addEventListener('click', () => {
+    $('#msg-diff').textContent = 'Comparando…';
+    setTimeout(() => { const n = newCorte(); C.res = E.diffBime(C.old.bime, n.bime); C.res.nameOld = C.old.name; C.res.nameNew = n.name; renderDiff(); $('#msg-diff').textContent = ''; }, 20);
+  });
+  const TIPOS = [['alta', 'Unidades nuevas', 'crit', 'Altas'], ['baja', 'Unidades dadas de baja', 'crit', 'Bajas'], ['denominacion', 'Cambio de denominación', 'warn', 'Denom.'], ['dependencia', 'Cambio de dependencia', 'crit', 'Depend.'], ['rango', 'Cambio de rango', 'note', 'Rango'], ['clase', 'Cambio de clase', 'note', 'Clase'], ['norma', 'Normas nuevas en unidades existentes', 'warn', 'Normas'], ['jurisdiccion', 'Cambio de jurisdicción o tipo', 'crit', 'Jurisd.'], ['reid', 'Cambio de ID (misma unidad)', 'info', 'ID']];
+  const TLAB = Object.fromEntries(TIPOS.map(t => [t[0], t[1]])), TSEV = Object.fromEntries(TIPOS.map(t => [t[0], t[2]]));
+  function renderDiff() {
+    const r = C.res, R = r.resumen, box = $('#diff-results');
+    const juris = [...new Set(r.lista.map(o => o.jurisdiccion))].sort();
+    const estr = o => (o.cuenta.alta || 0) + (o.cuenta.baja || 0) + (o.cuenta.denominacion || 0) + (o.cuenta.dependencia || 0) + (o.cuenta.rango || 0) + (o.cuenta.clase || 0) + (o.cuenta.jurisdiccion || 0);
+    box.innerHTML = '<section class="group"><div class="ghead"><h2>' + fmt(R.conCambios) + ' de ' + fmt(R.organismos) + ' organismos con cambios</h2>' +
+      '<div class="meta">' + esc(bimeLabel(r.nameOld, R.unidadesAntes)) + ' → ' + esc(bimeLabel(r.nameNew, R.unidadesAhora)) + '</div>' +
+      '<div class="ctrl"><button class="btn" data-act="xlsx-diff">Excel</button><span class="msg" data-msg></span></div></div>' +
+      '<div class="kpis" style="grid-template-columns:repeat(' + TIPOS.length + ',minmax(0,1fr))">' + TIPOS.map(t => '<div class="kpi ' + t[2] + (R.porTipo[t[0]] ? ' on' : '') + '" style="cursor:default"><b>' + fmt(R.porTipo[t[0]] || 0) + '</b><span>' + esc(t[1]) + '</span></div>').join('') + '</div>' +
+      '<div class="panel"><div class="tools"><input type="search" id="dq" placeholder="Filtrar por organismo o unidad" aria-label="Filtrar organismos"><select id="dj" aria-label="Jurisdicción"><option value="">Todas las jurisdicciones</option>' + juris.map(j => '<option>' + esc(j) + '</option>').join('') + '</select>' +
+      '<label class="sub"><input type="checkbox" id="dn"> Ocultar organismos con solo normas nuevas</label><span class="sub">Hacé clic en un organismo para ver el detalle.</span></div>' +
+      (r.lista.length ? '<div class="tbl"><table id="dt"><thead><tr><th>Estado</th><th>Organismo</th><th class="num">Unidades</th>' + TIPOS.map(t => '<th class="num" title="' + esc(t[1]) + '">' + esc(t[3]) + '</th>').join('') + '</tr></thead><tbody>' +
+        r.lista.map((o, i) => { const e = estr(o); const st = e ? chip('crit', 'Cambió la estructura') : chip('warn', 'Solo normas');
+          return '<tr class="orgrow" data-i="' + i + '" data-j="' + esc(o.jurisdiccion) + '" data-e="' + e + '"><td>' + st + '</td><td style="min-width:280px"><b>' + esc(o.nombre) + '</b><div class="sub">' + esc(o.jurisdiccion) + ' · ' + esc(o.tipo) + '</div></td><td class="num" style="white-space:nowrap">' + fmt(o.antes) + ' → ' + fmt(o.ahora) + '</td>' +
+            TIPOS.map(t => '<td class="num">' + (o.cuenta[t[0]] ? '<b style="color:var(--' + t[2] + ')">' + o.cuenta[t[0]] + '</b>' : '') + '</td>').join('') + '</tr>' +
+            '<tr class="det" data-d="' + i + '" hidden><td colspan="' + (3 + TIPOS.length) + '"></td></tr>'; }).join('') + '</tbody></table></div>'
+        : '<p class="empty">No hay diferencias entre los dos cortes.</p>') + '</div></section>';
+    const filt = () => { const q = E.key($('#dq').value), j = $('#dj').value, only = $('#dn').checked;
+      box.querySelectorAll('tr.orgrow').forEach(tr => { const o = r.lista[+tr.dataset.i]; const txt = E.key(o.nombre + ' ' + o.cambios.map(c => c.unidad).join(' '));
+        const show = (!q || txt.includes(q)) && (!j || tr.dataset.j === j) && (!only || +tr.dataset.e > 0); tr.hidden = !show; if (!show) box.querySelector('tr[data-d="' + tr.dataset.i + '"]').hidden = true; }); };
+    ['dq', 'dj', 'dn'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener(id === 'dq' ? 'input' : 'change', filt); });
+    box.addEventListener('click', e => {
+      if (e.target.closest('[data-act=xlsx-diff]')) { exportDiff(box.querySelector('[data-msg]')); return; }
+      const tr = e.target.closest('tr.orgrow'); if (!tr) return;
+      const d = box.querySelector('tr[data-d="' + tr.dataset.i + '"]'); const o = r.lista[+tr.dataset.i];
+      const nn = o.normasNuevas.map(n => n.key); const nlist = nn.length ? '<p class="sub" style="margin:0 0 8px">Normas nuevas: ' + esc(nn.slice(0, 6).join(' · ')) + (nn.length > 6 ? ' y ' + (nn.length - 6) + ' más' : '') + '</p>' : '';
+      if (!d.firstChild.innerHTML) d.firstChild.innerHTML = nlist + '<div class="tbl"><table><thead><tr><th>Cambio</th><th>Unidad</th><th>Antes</th><th>Ahora</th><th>idunidad</th></tr></thead><tbody>' +
+        o.cambios.slice().sort((a, b) => TIPOS.findIndex(t => t[0] === a.tipo) - TIPOS.findIndex(t => t[0] === b.tipo)).map(c => '<tr><td>' + chip(TSEV[c.tipo], TLAB[c.tipo]) + '</td><td>' + esc(c.unidad) + '</td><td>' + esc(c.antes) + '</td><td>' + esc(c.tipo === 'norma' && c.normas ? c.normas.map(n => n.key).slice(0, 4).join(' · ') + (c.normas.length > 4 ? ' y ' + (c.normas.length - 4) + ' más' : '') : c.ahora) + (c.norma ? '<div class="sub">Norma: ' + esc(c.norma) + '</div>' : '') + '</td><td class="num">' + esc(c.id) + '</td></tr>').join('') + '</tbody></table></div>';
+      d.hidden = !d.hidden;
+    });
+  }
+  function exportDiff(out) {
+    const r = C.res, wb = XLSX.utils.book_new();
+    const res = [['Corte anterior', r.nameOld], ['Corte nuevo', r.nameNew], ['Organismos con cambios', r.resumen.conCambios + ' de ' + r.resumen.organismos], [], ['Jurisdicción', 'Organismo', 'Tipo de administración', 'Unidades antes', 'Unidades ahora'].concat(TIPOS.map(t => t[1])).concat(['Normas nuevas'])];
+    r.lista.forEach(o => res.push([o.jurisdiccion, o.nombre, o.tipo, o.antes, o.ahora].concat(TIPOS.map(t => o.cuenta[t[0]] || 0)).concat([o.normasNuevas.map(n => n.key).join(' · ')])));
+    const det = [['Jurisdicción', 'Organismo', 'Cambio', 'Unidad', 'idunidad', 'Antes', 'Ahora', 'Norma']];
+    r.lista.forEach(o => o.cambios.forEach(c => det.push([o.jurisdiccion, o.nombre, TLAB[c.tipo], c.unidad, c.id, c.antes, c.ahora, c.norma || ''])));
+    addSheet(wb, 'Organismos con cambios', res); addSheet(wb, 'Detalle de cambios', det);
+    saveXlsx(wb, 'Cambios BIME ' + (bimeDate(r.nameOld) || 'anterior').replace(/\//g, '-') + ' a ' + (bimeDate(r.nameNew) || 'nuevo').replace(/\//g, '-') + '.xlsx', out);
+  }
+
+  // ---------- inicio: BIME guardada o ejemplo ----------
+  async function start() {
+    let saved = null;
+    try { saved = await DB.get('bime'); } catch (e) { saved = null; }
+    try { const pv = await DB.get('bimePrev'); if (pv && pv.units) C.old = { bime: E.indexBime(pv.units, pv.rowCount), name: pv.name, saved: pv.saved }; } catch (e) {}
+    if (saved && saved.units && saved.units.length) {
+      S.bime = E.indexBime(saved.units, saved.rowCount); S.bimeName = saved.name;
+      const when = new Date(saved.saved).toLocaleDateString('es-AR');
+      $('#bime-state').innerHTML = esc(bimeLabel(saved.name, saved.units.length, saved.rowCount)) + '<br><span class="sub">Guardada en este navegador el ' + esc(when) + '. Para actualizarla, cargá el nuevo export.</span> <button type="button" class="btn" id="btn-forget" style="padding:2px 8px;font-size:12.5px">Olvidar</button>';
+      fillRoots(); renderPptList(); refreshRun();
+      return;
+    }
+    demo();
+  }
+  document.addEventListener('click', async e => { if (e.target.id === 'btn-forget') { e.preventDefault(); try { await DB.del('bime'); } catch (x) {} S.bime = null; $('#bime-state').textContent = 'Ningún archivo cargado'; refreshRun(); } });
+  function demo() {
+  if (window.DEMO) {
+    S.demo = true;
+    S.bime = E.indexBime(DEMO.units, DEMO.units.length); S.bimeName = DEMO.bimeName;
+    S.ppts = [{ name: DEMO.ppt.fileName, data: DEMO.ppt }];
+    $('#bime-state').textContent = 'Ejemplo: unidades del MDyTE tomadas de la BIME del 30/10/2026';
+    renderPptList(); fillRoots(); refreshRun();
+    $('#demo-note').hidden = false;
+    $('#demo-note').innerHTML = '<b>Ejemplo cargado:</b> organigrama consolidado del Ministerio de Desregulación y Transformación del Estado contra la BIME del 30/10/2026. Al cargar tu BIME o tus PPT el ejemplo se reemplaza.';
+    run();
+  } else renderPptList();
+  }
+  start().then(async () => { try { const a = await NX.archivos.leer('ver'); if (a.length) { await loadPpts(a.map(x => x.f)); NX.aviso('Se recuperaron los organigramas cargados la última vez.'); } } catch (e) { console.warn(e); } window.__nxArchListo = true; });
+})();
+</script>
+</body>
+</html>
