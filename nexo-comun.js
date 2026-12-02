@@ -9,9 +9,10 @@
   /* ---------- identidad ---------- */
   NX.SECCIONES = {
     rev: { nombre: 'Revisión', color: '#00A6B7', desc: 'Control de cambios de los Anexos II y IV con las jurisdicciones' },
-    cc: { nombre: 'Control Cruzado', color: '#2E6DA4', desc: 'Cruce de Anexos I a V y conteo de organigramas' },
-    conteo: { nombre: 'Control Cruzado · Conteo', color: '#2E6DA4', desc: 'Conteo de organigramas consolidado y comentado' },
-    ver: { nombre: 'Verificación de organigramas', color: '#B8892A', desc: 'Organigramas en PPT contra la BIME' }
+    cc: { nombre: 'Control Cruzado', color: '#2E6DA4', desc: 'Cruce de los Anexos I a V y la NFE' },
+    org: { nombre: 'Organigramas · Conteo de unidades', color: '#B8892A', desc: 'Conteo de unidades de estructuras vigentes y propuestas' },
+    conteo: { nombre: 'Organigramas · Conteo (versión anterior)', color: '#B8892A', desc: 'Conteo hecho con la versión anterior, dentro de Control Cruzado' },
+    ver: { nombre: 'Organigramas · Contraste BIME', color: '#B8892A', desc: 'Organigramas en PPT contra la BIME y cortes de la BIME' }
   };
   NX.INFORME = { azul: '242C4F', amarillo: 'E8BC63', fuente: 'Lora', tam: 12 };
 

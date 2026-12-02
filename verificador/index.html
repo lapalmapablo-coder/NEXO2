@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEXO · Verificación de organigramas</title><script>/* NEXO: acceso con sesión y permiso de la sección */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];if(!s||Date.now()>s.exp||!u||u.rol!=='admin')location.replace('../index.html');document.documentElement.setAttribute('data-theme','light')})();</script><script src="../nexo-comun.js"></script><script>self.VER_CRIT = window.NX ? NX.verCrit() : {};</script>
+<title>NEXO · Organigramas · Contraste BIME</title><script>/* NEXO: acceso con sesión y permiso de la sección */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];if(!s||Date.now()>s.exp||!u||u.rol!=='admin')location.replace('../index.html');document.documentElement.setAttribute('data-theme','light')})();</script><script src="../nexo-comun.js"></script><script>self.VER_CRIT = window.NX ? NX.verCrit() : {};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -163,7 +163,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
 <body>
 <header class="top">
   <div class="wrap">
-    <h1>Verificación de organigramas</h1>
+    <h1>Organigramas · Contraste BIME</h1>
     <p>Contrasta organigramas en PowerPoint con la BIME: unidades, denominaciones, dependencias, normas y cantidades · Reglas exactas, sin IA</p>
   </div>
 </header>
@@ -198,7 +198,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
   <div id="results" style="display:grid;gap:20px"></div>
   </div>
   <div id="mode-cortes" style="display:grid;gap:20px" hidden>
-    <p class="sub" style="margin:0;font-size:14px">Muestra qué organismos cambiaron su estructura entre dos exports de la BIME: unidades nuevas, dadas de baja, renombradas, con otra dependencia, otro rango u otra clase, y normas de estructura nuevas. Cada vez que cargás una BIME nueva en «Verificar organigramas», la anterior queda guardada acá como corte de referencia.</p>
+    <p class="sub" style="margin:0;font-size:14px">Muestra qué organismos cambiaron su estructura entre dos exports de la BIME: unidades nuevas, dadas de baja, renombradas, con otra dependencia, otro rango u otra clase, y normas de estructura nuevas. Cada vez que cargás una BIME nueva en «Contraste BIME», la anterior queda guardada acá como corte de referencia.</p>
     <section class="load" aria-label="Cortes a comparar">
       <label class="drop" id="drop-old" for="in-old">
         <h3><span class="n">A</span> Corte anterior (último chequeo)</h3>
@@ -208,7 +208,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
       </label>
       <label class="drop" id="drop-new" for="in-new">
         <h3><span class="n">B</span> Corte nuevo</h3>
-        <p class="hint">Por defecto, la BIME cargada en «Verificar organigramas». Podés cargar otra.</p>
+        <p class="hint">Por defecto, la BIME cargada en «Contraste BIME». Podés cargar otra.</p>
         <div class="state" id="new-state">Ningún corte cargado</div>
         <input type="file" id="in-new" accept=".xls,.xlsx">
       </label>
@@ -710,5 +710,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
   start().then(async () => { try { const a = await NX.archivos.leer('ver'); if (a.length) { await loadPpts(a.map(x => x.f)); NX.aviso('Se recuperaron los organigramas cargados la última vez.'); } } catch (e) { console.warn(e); } window.__nxArchListo = true; });
 })();
 </script>
+<script>(function(){var emb=/embed=1/.test(location.search);if(emb){var h=document.querySelector('header.top');if(h)h.style.display='none';var n=document.querySelector('nav.modes');if(n)n.style.display='none';}
+var m=/cortes/.test(location.hash)?'cortes':'verif';var b=document.querySelector('button.mode[data-mode="'+m+'"]');if(b&&b.getAttribute('aria-selected')!=='true')setTimeout(function(){b.click()},0);})();</script>
 </body>
 </html>

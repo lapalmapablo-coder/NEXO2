@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXO · Organigramas</title>
+<link rel="icon" href="favicon.png">
+<script>/* NEXO: acceso con sesión y permiso de la sección Organigramas */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];var ok=u&&(u.rol==='admin'||(u.rol==='analista'&&u.mods&&u.mods.org!==false));if(!s||Date.now()>s.exp||!ok)location.replace('index.html');window.__NXU=u})();</script>
+<script src="nexo-comun.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="conteo-org.js"></script>
+<style>
+:root{--azul:#16324F;--fondo:#F4F7FA;--tinte:#E3F4F6;--linea:#DCE3EA;--texto:#1d2733;--gris:#5d6b7a;--gris2:#8a97a5;--turq:#00A6B7;--turqT:#007A88;
+ --sec:#B8892A;--secT:#8A6516;--secC:#FBF4E4;--rojo:#C0392B;--rojoT:#FBE9E7;--verde:#1E8E5A;--verdeT:#E5F5EC;--ambar:#9A6A12;--ambarT:#FFF4DC;--azT:#E8EEF6;
+ --sombra:0 1px 2px rgba(22,50,79,.06),0 4px 14px rgba(22,50,79,.06);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--fondo);color:var(--texto);font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{font-family:Lora,Georgia,serif;font-weight:600;margin:0;color:var(--azul);text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--linea);background:#fff;border-radius:8px;padding:8px 14px;min-height:40px;color:var(--azul);font-weight:500}
+button:hover{border-color:var(--sec);background:var(--secC)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--turq);outline-offset:2px}
+.p{background:var(--secT);border-color:var(--secT);color:#fff;font-weight:600}.p:hover{background:#6f5112;border-color:#6f5112}
+input,select,textarea{background:#fff;border:1px solid var(--linea);border-radius:8px;padding:8px 10px;font-size:15px}
+[hidden]{display:none!important}
+.mut{color:var(--gris)}.sm{font-size:13px}
+header.sec{background:#fff;border-bottom:1px solid var(--linea);padding:14px 24px 0}
+header.sec .t{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header.sec .t img{width:34px;height:34px}
+header.sec h1{font-size:22px}
+header.sec p{margin:4px 0 10px;color:var(--gris);font-size:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--gris)}
+.tabs button[aria-selected=true]{color:var(--azul);border-bottom-color:var(--sec);font-weight:600}
+.tabs .adm{font-size:11px;background:var(--azT);color:var(--azul);border-radius:10px;padding:1px 7px;margin-left:6px;font-weight:600}
+main{padding:20px 24px 40px;max-width:1400px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:18px 20px;box-shadow:var(--sombra);margin-bottom:16px}
+.card h2{font-size:19px;margin-bottom:6px}.card h3{font-size:16px;margin:4px 0 8px}
+.zona{display:block;border:2px dashed #cdb27a;border-radius:12px;background:var(--secC);padding:26px;text-align:center;cursor:pointer}
+.zona.on{background:#f6e7c4}
+.zona b{display:block;font-family:Lora,serif;color:var(--azul);font-size:18px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linea);border-radius:20px;padding:4px 12px;background:#fff;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 2px}
+.kpi{background:#fff;border:1px solid var(--linea);border-top:4px solid var(--sec);border-radius:10px;padding:10px 14px}
+.kpi b{display:block;font-family:Lora,serif;font-size:26px;color:var(--azul);font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--gris)}
+.kpi.ok{border-top-color:var(--verde)}.kpi.err{border-top-color:var(--rojo)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--azul);color:#fff;text-align:left;font-weight:600;padding:8px 10px;position:sticky;top:0}
+td{border-bottom:1px solid var(--linea);padding:7px 10px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.riel td{background:#F7F9FB;font-weight:600}
+tr.sub td:first-child{padding-left:28px;color:var(--gris)}
+tr.tot td{background:var(--secC);font-weight:700}
+.tw{overflow:auto;max-height:70vh;border:1px solid var(--linea);border-radius:10px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600}
+.t-Error{background:var(--rojoT);color:var(--rojo)}.t-Alerta{background:var(--ambarT);color:var(--ambar)}.t-Nota{background:var(--azT);color:var(--azul)}
+.mv{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #9aa;vertical-align:-1px;margin-right:4px}
+.sub-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.sub-tabs button[aria-selected=true]{background:var(--azul);color:#fff;border-color:var(--azul)}
+.ok{color:var(--verde)}.err{color:var(--rojo)}
+iframe.bime{width:100%;height:calc(100vh - 150px);border:0;background:var(--fondo)}
+.ficha textarea{width:100%;min-height:160px;font-family:Consolas,monospace;font-size:13px}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--gris)}
+</style>
+</head>
+<body>
+<header class="sec">
+  <div class="t"><img src="logo-nexo.png" alt=""><div><h1>Organigramas</h1></div></div>
+  <p>Conteo de unidades organizativas de ministerios, secretarías de Presidencia y organismos · estructuras vigentes y propuestas</p>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="conteo" aria-selected="true">Conteo de unidades</button>
+    <button role="tab" data-t="contraste" data-adm="1">Contraste BIME<span class="adm">Administrador</span></button>
+    <button role="tab" data-t="cortes" data-adm="1">Cortes BIME<span class="adm">Administrador</span></button>
+  </nav>
+</header>
+<main>
+<section id="v-conteo">
+  <div class="card" id="carga">
+    <h2>Cargar el organigrama</h2>
+    <p class="mut" style="margin:0 0 12px">Un PowerPoint por vez: estructura vigente (sin colores; las repetidas en gris no se cuentan dos veces) o propuesta (rojo, verde, amarillo, naranja y rosa). NEXO cuenta todas las unidades por riel y por rango.</p>
+    <label class="zona" id="zona"><b>Soltá acá el organigrama</b><span class="mut">o hacé clic para elegirlo (.pptx)</span><input type="file" id="fppt" accept=".pptx" hidden></label>
+    <div class="row" style="margin-top:12px">
+      <span class="chip" id="chipPpt" hidden></span>
+      <label class="chip" id="bimeChip" title="Solo para estructuras vigentes: respalda el rango y marca diferencias"><input type="checkbox" id="usaBime"> Contrastar con la BIME (opcional, solo vigentes)</label>
+      <span id="bimeBox" hidden class="row"><input type="file" id="fbime" accept=".xls,.xlsx"><select id="bimeOrg" hidden aria-label="Organismo en la BIME"></select></span>
+      <span style="flex:1"></span>
+      <button class="p" id="btnContar" disabled>Contar unidades</button>
+    </div>
+    <div id="cmsg" class="mut sm" style="margin-top:8px"></div>
+  </div>
+  <div id="res" hidden></div>
+</section>
+<section id="v-contraste" hidden><iframe class="bime" id="fContraste" title="Contraste BIME"></iframe></section>
+<section id="v-cortes" hidden><iframe class="bime" id="fCortes" title="Cortes BIME"></iframe></section>
+</main>
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const U=window.__NXU||{},ADM=U.rol==='admin';
+const C=window.NXConteo,nz=C.nz;
+const MOVS=['Blanco','Rojo','Verde','Amarillo','Naranja','Rosa','Otro'];
+const MOVC={Blanco:'#FFFFFF',Rojo:'#FF0000',Verde:'#92D050',Amarillo:'#FFFF00',Naranja:'#FFC000',Rosa:'#FF99FF',Otro:'#9AA5B1','Gris oscuro':'#808080'};
+const ACTUAL=['Blanco','Rojo','Verde','Naranja','Rosa','Otro','Gris oscuro'],PROP=['Blanco','Verde','Amarillo','Naranja','Rosa','Otro','Gris oscuro'];
+let FILE=null,BIME=null,BROWS=null,R=null,FICHA=null,ORG='',SUB='rango';
+
+/* ---------- pestañas principales ---------- */
+$$('#tabs button').forEach(b=>{if(b.dataset.adm&&!ADM)b.hidden=true;b.onclick=()=>tab(b.dataset.t)});
+function tab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['conteo','contraste','cortes'].forEach(k=>$('#v-'+k).hidden=k!==t);
+ if(t==='contraste'&&!$('#fContraste').src)$('#fContraste').src='verificador/index.html?embed=1#verif';
+ if(t==='cortes'&&!$('#fCortes').src)$('#fCortes').src='verificador/index.html?embed=1#cortes';}
+if(/cortes/.test(location.hash)&&ADM)tab('cortes');else if(/contraste/.test(location.hash)&&ADM)tab('contraste');
+
+/* ---------- fichas por organismo (las edita el administrador) ---------- */
+const FICHAS_BASE={'INSTITUTO NACIONAL DE TECNOLOGIA AGROPECUARIA':{rangoPorDenominacion:{'Secretaría':'Dirección Nacional Asistente'},denominaciones:[],notas:'Toda unidad de extensión (Agencia, Área Extensión Rural, UDEF, UEyEA) es Agencia de Extensión Rural. La Unidad Demostrativa es Área. Las Gerencias de los Centros de Investigación van en el riel Gerencia Tipo A o B.'}};
+const fichas=()=>Object.assign({},FICHAS_BASE,NX.ls.get('nexo_fichas',{}));
+const claveOrg=t=>nz(String(t||'').replace(/\(.*?\)/g,''));
+function fichaDe(org){const F=fichas(),k=claveOrg(org);return F[k]||null}
+
+/* ---------- carga ---------- */
+const zona=$('#zona');
+['dragover','dragenter'].forEach(e=>zona.addEventListener(e,ev=>{ev.preventDefault();zona.classList.add('on')}));
+['dragleave','drop'].forEach(e=>zona.addEventListener(e,ev=>{ev.preventDefault();zona.classList.remove('on')}));
+zona.addEventListener('drop',ev=>{const f=[...ev.dataTransfer.files].find(x=>/\.pptx$/i.test(x.name));if(f)setFile(f)});
+$('#fppt').onchange=e=>{if(e.target.files[0])setFile(e.target.files[0])};
+function setFile(f){FILE=f;$('#chipPpt').hidden=false;$('#chipPpt').innerHTML='📄 '+esc(f.name);$('#btnContar').disabled=false;$('#cmsg').textContent='';guardarArch()}
+$('#usaBime').onchange=e=>{$('#bimeBox').hidden=!e.target.checked};
+$('#fbime').onchange=async e=>{const f=e.target.files[0];if(!f)return;BIME=f;$('#cmsg').textContent='Leyendo la BIME…';try{BROWS=await leerBime(f);$('#cmsg').textContent=`BIME cargada: ${BROWS.length.toLocaleString('es-AR')} filas.`;guardarArch()}catch(x){$('#cmsg').textContent='No se pudo leer la BIME: '+x.message}};
+async function leerBime(f){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+ const k=o=>{const m={};for(const [a,v] of Object.entries(o))m[nz(a).replace(/ /g,'')]=v;return m};return rows.map(k).filter(r=>r.unidad)}
+function guardarArch(){const L=[];if(FILE)L.push({k:'ppt',f:FILE});if(BIME)L.push({k:'bime',f:BIME});NX.archivos.guardar('org',L)}
+(async()=>{const L=await NX.archivos.leer('org');for(const a of L){if(a.k==='ppt'&&a.f)setFile(new File([a.f],a.f.name||'organigrama.pptx'));if(a.k==='bime'&&a.f){BIME=new File([a.f],a.f.name||'bime.xls');$('#usaBime').checked=true;$('#bimeBox').hidden=false;try{BROWS=await leerBime(BIME);$('#cmsg').textContent='Se recuperaron los archivos cargados antes.'}catch(e){}}}
+ const e=await NX.tomarPedido(['org','conteo','ver']);if(e&&e.tool==='org'&&e.datos){R=e.datos;ORG=R.organismo;pintar();NX.aviso('Se abrió el conteo guardado del '+new Date(e.t).toLocaleDateString('es-AR'))}})();
+
+$('#btnContar').onclick=contar;
+async function contar(){
+ if(!FILE)return;$('#btnContar').disabled=true;$('#cmsg').textContent='Leyendo el organigrama…';
+ try{
+  const p=await C.leerPptx(await FILE.arrayBuffer());
+  let R0=C.contar(p);ORG=R0.organismo;FICHA=fichaDe(ORG);
+  R=FICHA?C.contar(p,{ficha:FICHA}):R0;
+  if($('#usaBime').checked&&BROWS){
+   if(R.propuesta){NX.aviso('Es una propuesta: no se contrasta con la BIME.')}
+   else{const filas=filtrarBime(ORG);if(filas.length){C.cruzarBime(R,filas)}else NX.aviso('No se encontró el organismo en la BIME.')}
+  }
+  R.archivo=FILE.name;R.fecha=new Date().toISOString();R.ficha=FICHA?claveOrg(ORG):null;
+  pintar();guardarHist();$('#cmsg').textContent='';
+ }catch(x){console.error(x);$('#cmsg').innerHTML='<span class="err">No se pudo leer el PowerPoint: '+esc(x.message)+'</span>'}
+ $('#btnContar').disabled=false;
+}
+function filtrarBime(org){const k=claveOrg(org);const cand={};for(const r of BROWS){for(const c of [r.unidadsuperior,r.subjurisdiccion,r.jurisdiccion]){if(!c)continue;const ck=claveOrg(c);if(ck===k||(k.length>12&&(ck.includes(k)||k.includes(ck)))){cand[c]=(cand[c]||0)+1}}}
+ const best=Object.entries(cand).sort((a,b)=>b[1]-a[1])[0];if(!best)return[];const nom=best[0];
+ return BROWS.filter(r=>(r.unidadsuperior===nom||(!r.unidadsuperior&&r.jurisdiccion===nom))&&nz(r.jerarquia)!=='ORGANISMO')}
+
+/* ---------- resultados ---------- */
+const cuenta=(arr,f)=>arr.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m},{});
+function pintar(){
+ const res=$('#res');res.hidden=false;
+ const us=R.unidades,av=R.avisos,ne=av.filter(a=>a.tipo==='Error').length,na=av.filter(a=>a.tipo==='Alerta').length,nn=av.filter(a=>a.tipo==='Nota').length;
+ const mov=cuenta(us,u=>u.mov);
+ const act=us.filter(u=>ACTUAL.includes(u.mov)).length,prop=us.filter(u=>PROP.includes(u.mov)).length;
+ let h=`<div class="card"><div class="row" style="justify-content:space-between"><div><h2>${esc(R.organismo||'Organigrama')}</h2><div class="mut sm">${esc(R.archivo||'')} · ${R.diapositivas} diapositivas · ${R.propuesta?'<b>Propuesta</b> (con colores)':'<b>Estructura vigente</b>'}${R.adm?' · Administración Central':''}${R.ficha?' · Ficha del organismo aplicada':''}${R.bime?` · BIME: ${R.bime.emparejadas} de ${us.length} emparejadas`:''}</div></div>
+  <div class="row"><button onclick="NXO.word()">Informe Word</button><button onclick="NXO.excel()">Excel</button><button onclick="NXO.nuevo()">Nuevo conteo</button></div></div>
+  <div class="kpis" style="margin-top:12px">${R.propuesta?`<div class="kpi"><b>${act}</b><span>Estructura actual</span></div><div class="kpi"><b>${prop}</b><span>Estructura propuesta</span></div>`:`<div class="kpi"><b>${us.length}</b><span>Unidades contadas</span></div>`}
+  <div class="kpi ${R.cuadre?'ok':'err'}"><b>${R.cuadre?'Cuadra':'No cuadra'}</b><span>${R.cajas} cajas = ${us.length-us.filter(u=>u.solo_gris).length} unidades + ${R.repeticiones.length} repetidas + ${R.noCuentan.length} que no son unidades</span></div>
+  <div class="kpi ${ne?'err':''}"><b>${ne} · ${na} · ${nn}</b><span>Errores · Alertas · Notas</span></div></div>
+  ${R.propuesta?`<div class="leyenda" style="margin-top:10px">${MOVS.concat(['Gris oscuro']).filter(m=>mov[m]).map(m=>`<span><i class="mv" style="background:${MOVC[m]}"></i>${C.MOV_NOMBRE[m]}: <b>${mov[m]}</b></span>`).join('')}</div>`:''}</div>`;
+ h+=`<div class="sub-tabs" role="tablist">${[['rango','Por riel y rango'],['obs',`Observaciones (${av.length})`],['uni',`Unidades (${us.length})`]].concat(R.cuadros&&R.cuadros.length?[['cuadro','Cuadro del PPT']]:[]).concat([['ficha','Ficha del organismo']]).map(([k,t])=>`<button data-s="${k}" aria-selected="${SUB===k}">${t}</button>`).join('')}</div><div id="sub"></div>`;
+ res.innerHTML=h;res.querySelectorAll('.sub-tabs button').forEach(b=>b.onclick=()=>{SUB=b.dataset.s;pintar()});
+ ({rango:vRango,obs:vObs,uni:vUni,cuadro:vCuadro,ficha:vFicha}[SUB]||vRango)($('#sub'));
+}
+function bloques(){const B={};for(const u of R.unidades){(B[u.nbloque]=B[u.nbloque]||[]).push(u)}return B}
+function nombreBloque(us){const r=[...new Set(us.map(u=>u.riel))].join(' ');if(/CENTRO/.test(nz(r))&&!/REGIONAL/.test(nz(r)))return 'Centros de Investigación';if(/REGIONAL/.test(nz(r)))return 'Centros Regionales';return ''}
+function tablaRango(us,titulo){
+ const cols=R.propuesta?MOVS.filter(m=>us.some(u=>u.mov===m)||m!=='Otro'):[];
+ const fe=R.adm;let h=`<h3>${esc(titulo)}</h3><div class="tw"><table><thead><tr><th>Riel / rango</th>${fe?'<th>F.E.</th>':''}<th class="n">${R.propuesta?'Total':'Unidades'}</th>${cols.map(m=>`<th class="n"><i class="mv" style="background:${MOVC[m]}"></i>${C.MOV_NOMBRE[m]}</th>`).join('')}${R.propuesta?'<th class="n">Actual</th><th class="n">Propuesta</th>':''}${R.bime?'<th>Rango en la BIME</th>':''}</tr></thead><tbody>`;
+ const rieles=[];for(const u of us)if(!rieles.includes(u.riel))rieles.push(u.riel);
+ const fila=(lab,arr,cls)=>{const m=cuenta(arr,u=>u.mov),rb=cuenta(arr.filter(u=>u.bime_rango),u=>u.bime_rango);return `<tr class="${cls}"><td>${esc(lab)}</td>${fe?`<td>${esc([...new Set(arr.map(u=>u.fe).filter(Boolean))].join(', ')||'—')}</td>`:''}<td class="n">${arr.length}</td>${cols.map(c=>`<td class="n">${m[c]||''}</td>`).join('')}${R.propuesta?`<td class="n">${arr.filter(u=>ACTUAL.includes(u.mov)).length}</td><td class="n">${arr.filter(u=>PROP.includes(u.mov)).length}</td>`:''}${R.bime?`<td class="sm">${esc(Object.entries(rb).map(([k,v])=>k+' '+v).join(' · ')||'—')}</td>`:''}</tr>`};
+ for(const r of rieles){const ur=us.filter(u=>u.riel===r);const rg=[...new Set(ur.map(u=>u.rango))];
+  if(rg.length>1||C.partesRiel(r).length>1){h+=fila(r||'(sin riel)',ur,'riel');for(const g of rg)h+=fila(g,ur.filter(u=>u.rango===g),'sub')}else h+=fila(r?(r+(nz(rg[0])!==nz(r)?' → '+rg[0]:'')):rg[0],ur,'')}
+ h+=fila('Total',us,'tot');return h+'</tbody></table></div>';
+}
+function vRango(el){const B=bloques(),ks=Object.keys(B).sort((a,b)=>a-b);let h='';
+ const multi=ks.filter(k=>k>0).length>1;
+ for(const k of ks){const us=B[k];const nb=nombreBloque(us);h+=`<div class="card">${tablaRango(us,k==0?'Fuera de los rieles (diapositivas sin rieles)':(multi?`Bloque ${k} · ${nb||(k==1?'Conducción y unidades centrales':'')}`.replace(/ · $/,''):'Conteo por riel y rango'))}</div>`}
+ const g=cuenta(R.unidades,u=>u.rango);h+=`<div class="card"><h3>Total por rango</h3><div class="tw"><table><thead><tr><th>Rango</th><th class="n">Unidades</th><th>Cómo se determinó</th></tr></thead><tbody>${Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v}</td><td class="sm mut">${esc(Object.entries(cuenta(R.unidades.filter(u=>u.rango===k),u=>u.fuente)).map(([a,b])=>a+' '+b).join(' · '))}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${R.unidades.length}</td><td></td></tr></tbody></table></div><p class="mut sm" style="margin:8px 0 0">El rango sale del riel; en un riel compartido, de la denominación de la unidad; si no alcanza, de la ficha del organismo; y en estructuras vigentes, de la BIME como respaldo.</p></div>`;
+ el.innerHTML=h}
+function vObs(el){const T=['Error','Alerta','Nota'];let f=vObs.f||'';
+ const L=R.avisos.filter(a=>!f||a.tipo===f).sort((a,b)=>(T.indexOf(a.tipo)-T.indexOf(b.tipo))||((+a.sl||0)-(+b.sl||0)));
+ el.innerHTML=`<div class="card"><div class="row" style="margin-bottom:10px">${[''].concat(T).map(t=>`<button data-f="${t}" ${f===t?'class="p"':''}>${t||'Todas'} (${t?R.avisos.filter(a=>a.tipo===t).length:R.avisos.length})</button>`).join('')}</div>
+ <div class="tw"><table><thead><tr><th>Tipo</th><th>Qué se detectó</th><th class="n">Diap.</th><th>Unidad</th><th>Depende de</th><th>Detalle</th><th>Qué revisar</th></tr></thead><tbody>${L.map(a=>`<tr><td><span class="tag t-${a.tipo}">${a.tipo}</span></td><td>${esc(a.regla)}</td><td class="n">${esc(a.sl)}</td><td>${esc(a.unidad)}</td><td class="sm">${esc(a.padre)}</td><td class="sm">${esc(a.det)}</td><td class="sm">${esc(a.accion)}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Sin observaciones.</td></tr>'}</tbody></table></div></div>`;
+ el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{vObs.f=b.dataset.f;vObs(el)})}
+function vUni(el){const q=vUni.q||'';const L=R.unidades.filter(u=>!q||nz(u.t+' '+u.padre+' '+u.riel+' '+u.rango).includes(nz(q)));
+ el.innerHTML=`<div class="card"><input id="uq" placeholder="Buscar por nombre, dependencia, riel o rango" value="${esc(q)}" style="width:100%;margin-bottom:10px"><div class="tw"><table><thead><tr><th class="n">N.º</th><th class="n">Diap.</th><th>Unidad</th><th>Depende de</th><th>Riel</th><th>Rango</th><th>Tomado de</th>${R.propuesta?'<th>Movimiento</th>':''}${R.adm?'<th>F.E.</th>':''}${R.bime?'<th>En la BIME</th>':''}</tr></thead><tbody>${L.map((u,i)=>`<tr><td class="n">${i+1}</td><td class="n">${esc(u.sls.join(', '))}</td><td>${esc(u.t)}</td><td class="sm">${esc(u.padre||'—')}</td><td class="sm">${esc(u.riel)}</td><td>${esc(u.rango)}</td><td class="sm mut">${esc(u.fuente)}</td>${R.propuesta?`<td><i class="mv" style="background:${MOVC[u.mov]||'#fff'}"></i>${esc(C.MOV_NOMBRE[u.mov]||u.mov)}</td>`:''}${R.adm?`<td>${esc(u.fe||'—')}</td>`:''}${R.bime?`<td class="sm">${u.bime?esc(u.bime_cruce+' · '+u.bime_rango):'<span class="err">No está</span>'}</td>`:''}</tr>`).join('')}</tbody></table></div></div>`;
+ const i=el.querySelector('#uq');i.oninput=()=>{vUni.q=i.value;clearTimeout(vUni.t);vUni.t=setTimeout(()=>{vUni(el);const j=el.querySelector('#uq');j.focus();j.setSelectionRange(j.value.length,j.value.length)},250)}}
+function vCuadro(el){el.innerHTML=R.cuadros.map(c=>`<div class="card"><h3>Cuadro de la diapositiva ${c.sl}${c.bloque&&R.bloques.length>1?' · bloque '+c.bloque:''}</h3>${c.vacio?'<p class="mut">El cuadro está vacío: completalo con el conteo de NEXO (pestaña «Por riel y rango»).</p>':''}<div class="tw"><table><thead><tr><th>Fila del cuadro</th><th class="n">Cuadro del PPT</th><th class="n">Lectura de NEXO</th><th class="n">Diferencia</th></tr></thead><tbody>${c.filas.map(f=>`<tr><td>${esc(f.fila)}</td><td class="n">${f.cuadro??'—'}</td><td class="n">${f.lectura}</td><td class="n ${f.cuadro!=null&&f.cuadro!==f.lectura?'err':''}">${f.cuadro==null?'—':f.lectura-f.cuadro}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${c.vacio?'—':c.total}</td><td class="n">${c.filas.reduce((a,f)=>a+f.lectura,0)}</td><td class="n">${c.vacio?'—':c.filas.reduce((a,f)=>a+f.lectura,0)-c.total}</td></tr></tbody></table></div></div>`).join('')}
+function vFicha(el){const k=claveOrg(R.organismo),F=fichas()[k]||{rangoPorDenominacion:{},denominaciones:[],notas:''};
+ const eq=Object.entries(F.rangoPorDenominacion||{}).map(([a,b])=>a+' = '+b).concat((F.denominaciones||[]).map(([a,b])=>'empieza con '+a+' = '+b)).join('\n');
+ el.innerHTML=`<div class="card ficha"><h3>Ficha: ${esc(R.organismo||'organismo')}</h3><p class="mut sm" style="margin-top:0">Lo propio de este organismo, para que todos lo cuenten igual. Se aplica en el próximo conteo. ${ADM?'':'Solo el administrador puede modificarla.'}</p>
+ <label class="sm mut">Equivalencias (una por línea): «Denominación = Rango» o «empieza con TEXTO = Rango»</label><textarea id="fEq" ${ADM?'':'readonly'}>${esc(eq)}</textarea>
+ <label class="sm mut">Notas de graficación</label><textarea id="fNo" style="min-height:70px" ${ADM?'':'readonly'}>${esc(F.notas||'')}</textarea>
+ ${ADM?'<div class="row" style="margin-top:10px"><button class="p" id="fSave">Guardar ficha y volver a contar</button></div>':''}</div>`;
+ if(ADM)el.querySelector('#fSave').onclick=()=>{const L=el.querySelector('#fEq').value.split('\n').map(x=>x.trim()).filter(Boolean),rp={},dn=[];
+  for(const l of L){const m=l.match(/^empieza con\s+(.+?)\s*=\s*(.+)$/i);if(m){dn.push([m[1],m[2]]);continue}const n=l.match(/^(.+?)\s*=\s*(.+)$/);if(n)rp[n[1]]=n[2]}
+  const all=NX.ls.get('nexo_fichas',{});all[k]={rangoPorDenominacion:rp,denominaciones:dn,notas:el.querySelector('#fNo').value,por:U.u,t:new Date().toISOString()};NX.ls.set('nexo_fichas',all);NX.aviso('Ficha guardada.');if(FILE)contar()}}
+
+/* ---------- historial ---------- */
+function compacto(){return {organismo:R.organismo,archivo:R.archivo,fecha:R.fecha,diapositivas:R.diapositivas,propuesta:R.propuesta,adm:R.adm,cuadre:R.cuadre,cajas:R.cajas,bloques:R.bloques,ficha:R.ficha,bime:R.bime||null,
+ unidades:R.unidades.map(u=>({t:u.t,padre:u.padre,riel:u.riel,rango:u.rango,fuente:u.fuente,mov:u.mov,fe:u.fe,sls:u.sls,sl:u.sl,nbloque:u.nbloque,solo_gris:u.solo_gris,bime:u.bime,bime_rango:u.bime_rango,bime_cruce:u.bime_cruce,denom:u.denom})),
+ avisos:R.avisos,cuadros:R.cuadros,repeticiones:R.repeticiones.map(b=>({t:b.t,sl:b.sl})),noCuentan:R.noCuentan.map(b=>({t:b.t,sl:b.sl,no_cuenta:b.no_cuenta}))}}
+function guardarHist(){const d=compacto();NX.hist.add({tool:'org',titulo:'Conteo de unidades · '+(R.organismo||R.archivo),organismo:R.organismo,archivos:[R.archivo],clave:'org|'+R.archivo,
+ resumen:`${R.unidades.length} unidades${R.propuesta?' (propuesta)':''} · ${R.avisos.filter(a=>a.tipo==='Error').length} errores`,datos:d})}
+
+/* ---------- informes ---------- */
+function filasRango(){const out=[];const B=bloques();for(const k of Object.keys(B).sort((a,b)=>a-b)){const us=B[k];const rieles=[...new Set(us.map(u=>u.riel))];
+  for(const r of rieles){const ur=us.filter(u=>u.riel===r);for(const g of [...new Set(ur.map(u=>u.rango))]){const a=ur.filter(u=>u.rango===g);const m=cuenta(a,u=>u.mov);
+   out.push([k==0?'—':k,r||'(sin riel)',g,a.length].concat(R.propuesta?[a.filter(u=>ACTUAL.includes(u.mov)).length,a.filter(u=>PROP.includes(u.mov)).length,m.Rojo||0,m.Verde||0,m.Amarillo||0,m.Naranja||0,m.Rosa||0,(m.Otro||0)+(m['Gris oscuro']||0)]:[]).concat(R.adm?[[...new Set(a.map(u=>u.fe).filter(Boolean))].join(', ')]:[]))}}}return out}
+function colsRango(){return ['Bloque','Riel','Rango','Unidades'].concat(R.propuesta?['Actual','Propuesta','Deroga','Homologa','Incorpora','Reasigna','A evaluar','No estándar']:[]).concat(R.adm?['F.E.']:[])}
+function entrada(){const ne=R.avisos.filter(a=>a.tipo==='Error').length,na=R.avisos.filter(a=>a.tipo==='Alerta').length;
+ const kp=R.propuesta?[['Estructura actual',R.unidades.filter(u=>ACTUAL.includes(u.mov)).length],['Estructura propuesta',R.unidades.filter(u=>PROP.includes(u.mov)).length]]:[['Unidades',R.unidades.length]];
+ return {tool:'org',titulo:'Conteo de unidades organizativas',organismo:R.organismo,archivos:[R.archivo],kpis:kp.concat([['Cuadre',R.cuadre?'Sí':'No'],['Errores',ne],['Alertas',na]]),
+  secciones:[{titulo:'Cómo se contó',texto:'Cada unidad se cuenta una sola vez. El rango sale del riel donde está dibujada; en un riel compartido, de su denominación; si no alcanza, de la ficha del organismo'+(R.bime?' y de la BIME (estructura vigente)':'')+'. No se cuentan las cajas grises (contexto), las de borde punteado (no son unidades organizativas), la caja del organismo ni las autoridades superiores.'+(R.propuesta?' Propuesta: actual = sin cambios + deroga + homologa + reasigna + a evaluar; propuesta = sin cambios + homologa + incorpora + reasigna + a evaluar.':'')+`\nCuadre: ${R.cajas} cajas leídas = ${R.unidades.length-R.unidades.filter(u=>u.solo_gris).length} unidades + ${R.repeticiones.length} repetidas + ${R.noCuentan.length} que no son unidades.`},
+   {titulo:'Conteo por riel y rango',cols:colsRango(),filas:filasRango()},
+   {titulo:'Observaciones',cols:['Tipo','Qué se detectó','Diap.','Unidad','Detalle','Qué revisar'],filas:R.avisos.map(a=>[a.tipo,a.regla,a.sl,a.unidad,a.det,a.accion])},
+   {titulo:'Listado de unidades',cols:['N.º','Diap.','Unidad','Depende de','Riel','Rango'].concat(R.propuesta?['Movimiento']:[]),filas:R.unidades.map((u,i)=>[i+1,u.sls.join(', '),u.t,u.padre||'—',u.riel,u.rango].concat(R.propuesta?[C.MOV_NOMBRE[u.mov]||u.mov]:[]))}]}}
+window.NXO={
+ word(){NX.informe.emitir(entrada())},
+ nuevo(){R=null;FILE=null;BIME=null;BROWS=null;$('#res').hidden=true;$('#chipPpt').hidden=true;$('#btnContar').disabled=true;$('#fppt').value='';$('#fbime').value='';NX.archivos.borrar('org');window.scrollTo(0,0)},
+ async excel(){const wb=new ExcelJS.Workbook(),AZ='FF242C4F',AM='FFE8BC63',F={name:'Lora',size:11};
+  const hoja=(nom,cols,filas,anch)=>{const w=wb.addWorksheet(nom);w.views=[{state:'frozen',ySplit:1,showGridLines:false}];w.addRow(cols);filas.forEach(f=>w.addRow(f));
+   w.getRow(1).eachCell(c=>{c.font={name:'Lora',bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:AZ}};c.alignment={vertical:'middle',wrapText:true}});
+   w.eachRow((r,i)=>{if(i>1)r.eachCell(c=>{c.font=F;c.alignment={vertical:'top',wrapText:true};c.border={bottom:{style:'thin',color:{argb:'FFDCE3EA'}}}})});
+   (anch||[]).forEach((a,i)=>w.getColumn(i+1).width=a);w.autoFilter={from:'A1',to:{row:1,column:cols.length}};return w};
+  const r=wb.addWorksheet('Resumen');r.views=[{showGridLines:false}];r.getColumn(1).width=34;r.getColumn(2).width=70;
+  r.addRow(['NEXO · Organigramas']).font={name:'Lora',bold:true,size:11,color:{argb:AM}};r.addRow(['Conteo de unidades organizativas']).font={name:'Lora',bold:true,size:16,color:{argb:AZ}};r.addRow([]);
+  const E=entrada();[['Organismo',R.organismo],['Archivo',R.archivo],['Tipo',R.propuesta?'Propuesta':'Estructura vigente']].concat(E.kpis).forEach(k=>{const x=r.addRow(k);x.getCell(1).font={name:'Lora',bold:true,color:{argb:AZ}};x.getCell(2).font=F});
+  r.addRow([]);const t=r.addRow([E.secciones[0].texto]);r.mergeCells(t.number,1,t.number,2);t.getCell(1).alignment={wrapText:true,vertical:'top'};t.getCell(1).font=F;t.height=110;
+  hoja('Por riel y rango',colsRango(),filasRango(),[8,44,34,11,10,11,9,10,10,10,10,12,8]);
+  hoja('Observaciones',['Tipo','Qué se detectó','Diap.','Unidad','Depende de','Detalle','Qué revisar','¿Resuelto?','Comentario'],R.avisos.map(a=>[a.tipo,a.regla,a.sl,a.unidad,a.padre,a.det,a.accion,'','']),[9,30,7,50,40,50,44,11,30]);
+  hoja('Unidades',['N.º','Diap.','Unidad','Depende de','Riel','Rango','Tomado de'].concat(R.propuesta?['Movimiento']:[]).concat(R.adm?['F.E.']:[]).concat(R.bime?['En la BIME','Rango BIME']:[]).concat(['¿Correcto?','Observación']),
+   R.unidades.map((u,i)=>[i+1,u.sls.join(', '),u.t,u.padre||'—',u.riel,u.rango,u.fuente].concat(R.propuesta?[C.MOV_NOMBRE[u.mov]||u.mov]:[]).concat(R.adm?[u.fe||'']:[]).concat(R.bime?[u.bime||'No está',u.bime_rango||'']:[]).concat(['',''])),[6,8,56,44,30,28,14,16,10,40]);
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  NX.guardar(blob,`Conteo de unidades - ${(R.organismo||'organigrama').replace(/[\\/:*?"<>|]/g,'').slice(0,60)} - ${NX.fechaArch()}.xlsx`)}
+};
+})();
+</script>
+</body>
+</html>
