@@ -90,7 +90,7 @@
 
   function leerSlide(doc, n, W, theme) {
     const tree = desc(doc, 'spTree')[0];
-    const rails = [], lines = [], boxes = [], texts = [], tablas = [];
+    const rails = [], lines = [], boxes = [], texts = [], tablas = [], flechas = [];
     function walk(el, ox, oy, sx, sy) {
       for (let s = el.firstChild; s; s = s.nextSibling) {
         if (s.nodeType !== 1) continue;
@@ -119,6 +119,8 @@
         if (isLine) {
           if (!vis) continue;
           if (h < 0.02 && w > 0.9 * W) { rails.push(y + h / 2); continue; }
+          const flecha = ['headEnd', 'tailEnd'].some(k => { const e = kid(ln, k); return e && at(e, 'type') && at(e, 'type') !== 'none'; });
+          if (flecha && dash !== 'solid' && w < 1.6 && h < 0.3 && (x < 1.3 || x + w > W - 1.3)) { flechas.push({ lado: x < 1.3 ? 'izq' : 'der', y: y + h / 2 }); continue; }
           lines.push({ x0: x, y0: y, x1: x + w, y1: y + h, dash });
           continue;
         }
@@ -136,7 +138,7 @@
     if (tree) walk(tree, 0, 0, 1, 1);
     const rr = [...new Set(rails.map(r => Math.round(r * 100) / 100))].sort((a, b) => a - b);
     const labels = rr.length ? texts.filter(t => t.x < 0.6 && t.x + t.w < 1.7) : [];
-    return { n, rails: rr, lines, boxes, labels, texts, tablas };
+    return { n, rails: rr, lines, boxes, labels, texts, tablas, flechas };
   }
 
   function bandas(sl) {
@@ -205,12 +207,12 @@
   /* ---------------- rango ---------------- */
   const CANON = [['AGENCIA DE EXTENSION RURAL', 'Agencia de Extensión Rural'], ['DIRECCION NACIONAL ASISTENTE', 'Dirección Nacional Asistente'], ['DIRECCION NACIONAL', 'Dirección Nacional'],
     ['DIRECCION GENERAL', 'Dirección General'], ['DN', 'Dirección Nacional'], ['DG', 'Dirección General'], ['GRUPO DE TRABAJO', 'Grupo de Trabajo'], ['COORDINACION', 'Coordinación'], ['COORD', 'Coordinación'],
-    ['AREA', 'Área'], ['DEPARTAMENTO', 'Departamento'], ['DTO', 'Departamento'], ['DIVISION', 'División'], ['SECCION', 'Sección'], ['GERENCIA', 'Gerencia'], ['SUBGERENCIA', 'Subgerencia'], ['UNIDAD', 'Unidad']];
+    ['AREA', 'Área'], ['DEPARTAMENTO', 'Departamento'], ['DTO', 'Departamento'], ['DIVISION', 'División'], ['SECCION', 'Sección'], ['GERENCIA', 'Gerencia'], ['SUBGERENCIA', 'Subgerencia'], ['SUBSECRETARIA', 'Subsecretaría'], ['SUBSECRET', 'Subsecretaría'], ['SECRETARIA', 'Secretaría'], ['UNIDAD', 'Unidad']];
   const TIPEOS = [[/\bTRABAO\b/, 'TRABAJO'], [/\bDIVISON\b/, 'DIVISION'], [/\bADMNISTRACION\b/, 'ADMINISTRACION'], [/\bADMINSTRACION\b/, 'ADMINISTRACION'], [/\bTCNOLOGIAS\b/, 'TECNOLOGIAS'], [/\bDICTAMENTES\b/, 'DICTAMENES'], [/\bMARTON\b/, 'MARTIN'], [/\bCOORDINACON\b/, 'COORDINACION'], [/\bDEPARTAMNETO\b/, 'DEPARTAMENTO'], [/\bDIRECCON\b/, 'DIRECCION']];
   const DENOM = [['AREA EXTENSION RURAL', 'Agencia de Extensión Rural'], ['UNIDAD DE EXTENSION Y EXPERIMENTACION', 'Agencia de Extensión Rural'], ['UDEF', 'Agencia de Extensión Rural'], ['UNIDAD DEMOSTRATIVA', 'Área'],
     ['AREA', 'Área'], ['COORDINACION', 'Coordinación'], ['AGENCIA', 'Agencia de Extensión Rural'], ['GRUPO DE TRABAJO', 'Grupo de Trabajo'], ['DIVISION', 'División'], ['DEPARTAMENTO', 'Departamento'],
     ['SECCION', 'Sección'], ['DIRECCION GENERAL', 'Dirección General'], ['DIRECCION NACIONAL ASISTENTE', 'Dirección Nacional Asistente'], ['DIRECCION NACIONAL', 'Dirección Nacional'], ['DIRECCION TECNICA', 'Dirección Técnica'],
-    ['DIRECCION', 'Dirección'], ['SECRETARIA', 'Secretaría'], ['CENTRO REGIONAL', 'Centro Regional'], ['CENTRO', 'Centro'], ['INSTITUTO', 'Instituto'], ['SUBGERENCIA', 'Subgerencia'], ['GERENCIA', 'Gerencia'],
+    ['DIRECCION', 'Dirección'], ['SUBSECRETARIA', 'Subsecretaría'], ['SECRETARIA', 'Secretaría'], ['UNIDAD GABINETE DE ASESORES', 'Unidad Gabinete de Asesores'], ['CENTRO REGIONAL', 'Centro Regional'], ['CENTRO', 'Centro'], ['INSTITUTO', 'Instituto'], ['SUBGERENCIA', 'Subgerencia'], ['GERENCIA', 'Gerencia'],
     ['ESTACION EXPERIMENTAL', 'Estación Experimental Agropecuaria'], ['UNIDAD DE AUDITORIA', 'Unidad de Auditoría Interna'], ['AUDITORIA INTERNA ADJUNTA', 'Auditoría Interna Adjunta'], ['SUPERVISION', 'Supervisión'], ['RESPONSABLE', 'Responsable'], ['UNIDAD', 'Unidad']];
   function tipeos(t) { let n = nz(t); const h = []; for (const [re, rep] of TIPEOS) { const m = n.match(re); if (m) { h.push(m[0] + ' → ' + rep); n = n.replace(re, rep); } } return { n, h }; }
   function denom(t, ficha) {
@@ -221,7 +223,7 @@
   }
   function partesRiel(riel) {
     const out = [];
-    for (const p of String(riel || '').split('/')) { const n = nz(p).replace(/^D /, 'DIRECCION '); for (const [k, v] of CANON) if (n === k || n.startsWith(k + ' ') || n === k) { out.push(v); break; } }
+    for (const p of String(riel || '').split(/\s*\/\s*|\s+-\s+|\s+Y\s+(?=D)/i)) { const n = nz(p).replace(/^D /, 'DIRECCION '); for (const [k, v] of CANON) if (n === k || n.startsWith(k + ' ') || n === k) { out.push(v); break; } }
     return out;
   }
   const ADM_CENTRAL = rails => { const s = rails.map(nz); return s.some(r => /^(DN DG|DN|DIRECCION NACIONAL GENERAL|DIRECCION NACIONAL DIRECCION GENERAL|DN Y DG)$/.test(r)) && s.some(r => r === 'DIRECCION'); };
@@ -256,15 +258,29 @@
       for (const b of sl.boxes) b.padre_riel = b.padre_id ? (byid[b.padre_id].riel || '') : '';
     }
     // clasificar
+    const conHijos = new Set(cajas.map(b => b.padre_id).filter(Boolean));
+    const PROC = /^(EX|PROVIENE|PROVENIENTE|TRANSFERIDA|TRANSFERIDO|ORIGEN)\b/;
     for (const b of cajas) {
       const t = nz(b.t); let m = null;
-      if (!b.bloque.length && !b.padre_id) m = 'Diapositiva sin rieles';
+      if (PROC.test(t) && (b.mov === 'Gris' || (!b.padre_id && !conHijos.has(b.id)))) m = 'Nota de procedencia';
+      else if (!b.bloque.length && !b.padre_id) m = 'Diapositiva sin rieles';
       else if (b.mov === 'Gris') m = 'Caja gris (contexto)';
       else if (NO_UNIDAD.test(t)) m = 'Autoridad o texto';
       else if (b.sobre && !b.padre_id) m = 'Organismo o autoridad (raíz)';
       else if (b.sobre && AUTORIDAD.test(t)) m = 'Autoridad superior';
       else if (b.borde !== 'solid') m = 'Borde punteado: no es unidad organizativa';
       b.no_cuenta = m;
+    }
+    // notas de procedencia: se asignan a la caja más cercana
+    const notas = cajas.filter(b => b.no_cuenta === 'Nota de procedencia');
+    for (const nt of notas) {
+      let best = null, bd = 0.6;
+      for (const b of cajas) {
+        if (b.sl !== nt.sl || b === nt || b.no_cuenta === 'Nota de procedencia') continue;
+        const gx = Math.max(0, b.x - (nt.x + nt.w), nt.x - (b.x + b.w)), gy = Math.max(0, b.y - (nt.y + nt.h), nt.y - (b.y + b.h));
+        const d = Math.hypot(gx, gy); if (d < bd) { bd = d; best = b; }
+      }
+      if (best) { (best.proc = best.proc || []).push(nt.t); nt.de = best.t; }
     }
     // unidades (una vez cada una)
     const units = new Map(), reps = [], nocu = [], av = [];
@@ -273,12 +289,12 @@
       if (b.no_cuenta) { nocu.push(b); continue; }
       const k = key(b);
       if (units.has(k)) {
-        const u = units.get(k); u.sls.push(b.sl); reps.push(b);
+        const u = units.get(k); u.sls.push(b.sl); reps.push(b); b._u = u; if (b.proc) u.proc = [...new Set([...(u.proc || []), ...b.proc])];
         if (nz(u.riel) !== nz(b.riel)) av.push(obs('Alerta', 'La misma unidad en rieles distintos', b, `${u.riel} (diap. ${u.sl}) y ${b.riel} (diap. ${b.sl})`, 'Revisar en qué riel corresponde'));
         if (u.mov !== b.mov) av.push(obs('Alerta', 'La misma unidad con colores distintos', b, `${u.mov} (diap. ${u.sl}) y ${b.mov} (diap. ${b.sl})`, 'Definir el movimiento de la unidad'));
         continue;
       }
-      units.set(k, unit(b));
+      const nu = unit(b); if (b.proc) nu.proc = [...b.proc]; units.set(k, nu);
     }
     // unidad dibujada solo en gris
     const contadas = new Set([...units.values()].map(u => nz(u.t)));
@@ -313,7 +329,27 @@
       if (u.mov === 'Otro' || u.mov === 'Gris oscuro') av.push(obs('Alerta', 'Color no estándar', u, `Color #${u.fill} (${u.mov}): no es uno de los cinco del criterio`, 'Usar rojo, verde, amarillo, naranja o rosa'));
     }
     for (const b of nocu) if (b.no_cuenta.startsWith('Borde punteado')) av.push(obs('Nota', 'Borde punteado: no se cuenta', b, 'Existe pero no es unidad organizativa', '—'));
-    for (const b of reps) if (b.mov === 'Blanco') av.push(obs('Nota', 'Caja repetida en blanco', b, 'Ya está dibujada en otra diapositiva: se cuenta una vez', 'Pintarla de gris'));
+    const SL = {}; pptx.slides.forEach(s => SL[s.n] = s);
+    const fl = (n, lado) => ((SL[n] || {}).flechas || []).some(f => f.lado === lado);
+    const repU = new Map(); for (const b of reps) { if (!repU.has(b._u)) repU.set(b._u, []); repU.get(b._u).push(b); }
+    for (const [u, bs] of repU) {
+      const sls = [...new Set(u.sls)].sort((a, b) => a - b), txt = sls.join(', ');
+      const cont = sls.some((n, i) => i > 0 && (fl(sls[i - 1], 'der') || fl(n, 'izq')));
+      u.repetida = cont ? 'continuación' : (bs.every(b => b.mov === 'Gris') ? 'gris' : 'duplicada');
+      if (cont) av.push(obs('Nota', 'Continuación en otra diapositiva', Object.assign({}, bs[0], { sl: sls[0] }), `Aparece en las diapositivas ${txt}: su estructura sigue de una a otra (flecha punteada). Se cuenta una vez`, '—'));
+      else av.push(obs('Alerta', 'Unidad repetida sin indicación de continuidad', Object.assign({}, bs[0], { sl: sls[0] }), `Dibujada en las diapositivas ${txt}, sin flecha punteada de continuación ni gris. Se cuenta una vez`, 'Si sigue en otra diapositiva, agregar la flecha punteada o pintarla de gris; si es un error, quitarla'));
+    }
+    const porNombre = {}; U.forEach(u => (porNombre[nz(u.t)] = porNombre[nz(u.t)] || []).push(u));
+    for (const k in porNombre) {
+      const g = porNombre[k]; if (g.length < 2) continue;
+      const fus = g.some(u => u.proc && u.proc.length);
+      if (!fus && !adm) continue; // en organismos con redes territoriales los nombres genéricos se repiten
+      const det = g.map(u => `diap. ${u.sl} bajo «${u.padre || '—'}»${u.proc ? ' (' + u.proc.join('; ') + ')' : ''}`).join(' · ');
+      g.forEach(u => u.homonima = fus ? 'fusión o transferencia' : 'misma denominación');
+      av.push(obs('Nota', fus ? 'Misma denominación por fusión o transferencia' : 'Misma denominación en distintas dependencias', g[0], `${g.length} unidades: ${det}. Se cuentan por separado`, fus ? 'Se cuentan todas hasta que se apruebe la estructura' : 'Confirmar que son unidades distintas o si es un duplicado'));
+    }
+    if (notas.length) av.push({ tipo: 'Nota', regla: 'Notas de procedencia', sl: notas[0].sl, unidad: notas.length + ' cuadros grises («Ex …», origen o FE anterior)', padre: '—', riel: '—', det: 'Indican de dónde viene la unidad que acompañan: no se cuentan. Se ven junto a cada unidad en la pestaña Unidades', accion: '—' });
+    for (const nt of notas.filter(n => !n.de)) av.push(obs('Alerta', 'Nota de procedencia suelta', nt, 'No está junto a ninguna caja', 'Acercarla a la unidad que describe'));
     // propuesta
     const colores = U.filter(u => u.mov !== 'Blanco');
     const propuesta = colores.some(u => MOV_STD.includes(u.mov));
@@ -339,7 +375,8 @@
       for (const f of c.filas) if (f.cuadro != null && f.cuadro !== f.lectura) av.push({ tipo: 'Error', regla: 'El dibujo no coincide con el cuadro del PPT', sl: c.sl, unidad: f.fila, padre: '—', riel: f.fila, det: `Cuadro: ${f.cuadro} · dibujo: ${f.lectura}`, accion: f.lectura < f.cuadro ? 'Faltan unidades en el dibujo (o sobran en el cuadro)' : 'Sobran unidades en el dibujo (o faltan en el cuadro)' });
       if (c.total && c.total !== tl) av.push({ tipo: 'Error', regla: 'Total del cuadro distinto del dibujo', sl: c.sl, unidad: 'TOTAL', padre: '—', riel: '—', det: `Cuadro: ${c.total} · dibujo: ${tl}`, accion: 'Revisar qué falta graficar o contar' });
     }
-    R.organismo = (cajas.find(b => b.no_cuenta === 'Organismo o autoridad (raíz)' && !NO_UNIDAD.test(nz(b.t))) || {}).t || '';
+    const raiz = {}; cajas.filter(b => b.sobre && !b.padre_id && !/^(ANEXO|VERIFICAR|RES |RESOLUCION|DECRETO)/.test(nz(b.t)) && b.no_cuenta !== 'Nota de procedencia').forEach(b => raiz[b.t] = (raiz[b.t] || 0) + 1);
+    R.organismo = Object.keys(raiz).sort((a, b) => raiz[b] - raiz[a])[0] || '';
     return R;
   }
 
@@ -354,6 +391,7 @@
     const ps = partesRiel(u.riel);
     let r, src, fe = null;
     if (u.sobre || !u.riel) { r = d; src = u.sobre ? 'Ubicación' : 'Denominación'; }
+    else if (ps.length < 2 && /^(Secretaría|Subsecretaría)$/.test(ps[0] || '') && d && !d.startsWith('(') && !/^(Secretaría|Subsecretaría|Unidad Gabinete)/.test(d)) { r = d; src = 'Denominación (en riel de autoridad)'; }
     else if (ps.length < 2) { r = titulo(u.riel); src = 'Riel'; }
     else if (ps.includes(d)) { r = d; src = 'Denominación'; }
     else if (vigente && u.bime_rango && ps.includes(u.bime_rango)) { r = u.bime_rango; src = 'BIME'; }
@@ -361,12 +399,12 @@
     if (adm) {
       const n = nz(u.riel);
       if (ps.length >= 2 && ps.every(p => /^Dirección (Nacional|General)$/.test(p))) fe = 'I';
-      else if (n === 'DIRECCION') { if (u.padre_sobre) { r = 'Dirección de Primer Nivel Operativo'; fe = 'II'; } else { r = 'Dirección de Segundo Nivel Operativo'; fe = 'III'; } }
+      else if (n === 'DIRECCION') { if (u.padre_sobre || AUTORIDAD.test(nz(u.padre || ''))) { r = 'Dirección de Primer Nivel Operativo'; fe = 'II'; } else { r = 'Dirección de Segundo Nivel Operativo'; fe = 'III'; } }
       else if (n === 'COORDINACION') fe = 'IV';
     }
     return { denom: d0, rango: r, fuente: src, fe };
   }
-  const ABRT = [[/^DTO\.?$/i, 'Departamento'], [/^DIR\. ?TEC\.?$/i, 'Dirección Técnica'], [/^SUBG\.?$/i, 'Subgerencia'], [/^COORD\.?$/i, 'Coordinación'], [/^D\. ?CENTRO$/i, 'Dirección de Centro'], [/^D\. ?REGIONAL$/i, 'Dirección Regional'], [/^SECC\.?$/i, 'Sección'], [/^G\. ?GRAL\.?$/i, 'Gerencia General'], [/^DIR\.?$/i, 'Dirección']];
+  const ABRT = [[/^DTO\.?$/i, 'Departamento'], [/^DIR\. ?TEC\.?$/i, 'Dirección Técnica'], [/^SUBG\.?$/i, 'Subgerencia'], [/^COORD\.?$/i, 'Coordinación'], [/^D\. ?CENTRO$/i, 'Dirección de Centro'], [/^D\. ?REGIONAL$/i, 'Dirección Regional'], [/^SECC\.?$/i, 'Sección'], [/^G\. ?GRAL\.?$/i, 'Gerencia General'], [/^DIR\.?$/i, 'Dirección'], [/^SUBSECRET\.?$/i, 'Subsecretaría'], [/^SECRET\.?$/i, 'Secretaría'], [/^DN ?- ?DG$/i, 'Dirección Nacional / General']];
   const titulo = s => { const t = clean(s); if (!t) return '(sin riel)'; for (const [re, v] of ABRT) if (re.test(t)) return v; if (t !== t.toUpperCase()) return t; return t.toLowerCase().replace(/(^|[\s/(])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y|E|En)\b/g, w => w.toLowerCase()).replace(/^d\. /i, 'D. '); };
 
   /* cuadros propios del PPT: tabla i ↔ bloque i (si hay tantas tablas como bloques) */
@@ -425,6 +463,45 @@
     return R;
   }
 
-  const API = { leerPptx, contar, cruzarBime, movimiento, nz, denom, partesRiel, MOV_STD, MOV_NOMBRE };
+
+  /* ---------------- informe (Word desde la sección o desde el historial) ---------------- */
+  const ACTUAL = ['Blanco', 'Rojo', 'Verde', 'Naranja', 'Rosa', 'Otro', 'Gris oscuro'], PROP = ['Blanco', 'Verde', 'Amarillo', 'Naranja', 'Rosa', 'Otro', 'Gris oscuro'];
+  const cuenta = (a, f) => a.reduce((o, x) => { const k = f(x); o[k] = (o[k] || 0) + 1; return o; }, {});
+  function informe(R) {
+    const U = R.unidades || [], A = R.avisos || [], rep = R.repeticiones || [], noc = R.noCuentan || [];
+    const ne = A.filter(a => a.tipo === 'Error').length, na = A.filter(a => a.tipo === 'Alerta').length;
+    const soloG = U.filter(u => u.solo_gris).length;
+    const kp = R.propuesta ? [['Estructura actual', U.filter(u => ACTUAL.includes(u.mov)).length], ['Estructura propuesta', U.filter(u => PROP.includes(u.mov)).length]] : [['Unidades', U.length]];
+    const B = {}; U.forEach(u => (B[u.nbloque || 0] = B[u.nbloque || 0] || []).push(u));
+    const filas = [];
+    for (const k of Object.keys(B).sort((a, b) => a - b)) {
+      const us = B[k];
+      for (const r of [...new Set(us.map(u => u.riel))]) {
+        const ur = us.filter(u => u.riel === r);
+        for (const g of [...new Set(ur.map(u => u.rango))]) {
+          const a = ur.filter(u => u.rango === g), m = cuenta(a, u => u.mov);
+          filas.push([k == 0 ? '—' : k, r || '(sin riel)', g, a.length].concat(R.propuesta ? [a.filter(u => ACTUAL.includes(u.mov)).length, a.filter(u => PROP.includes(u.mov)).length, m.Rojo || 0, m.Verde || 0, m.Amarillo || 0, m.Naranja || 0, m.Rosa || 0, (m.Otro || 0) + (m['Gris oscuro'] || 0)] : []).concat(R.adm ? [[...new Set(a.map(u => u.fe).filter(Boolean))].join(', ')] : []));
+        }
+      }
+    }
+    const cols = ['Bloque', 'Riel', 'Rango', 'Unidades'].concat(R.propuesta ? ['Actual', 'Propuesta', 'Deroga', 'Homologa', 'Incorpora', 'Reasigna', 'A evaluar', 'No estándar'] : []).concat(R.adm ? ['F.E.'] : []);
+    const g = cuenta(U, u => u.rango);
+    const motivos = cuenta(noc, b => b.no_cuenta);
+    const multi = U.filter(u => u.sls && new Set(u.sls).size > 1);
+    return {
+      tool: 'org', titulo: 'Conteo de unidades organizativas', organismo: R.organismo, archivos: R.archivo ? [R.archivo] : [], t: R.fecha,
+      kpis: kp.concat([['Cuadre', R.cuadre ? 'Sí' : 'No'], ['Errores', ne], ['Alertas', na]]),
+      secciones: [
+        { titulo: 'Cómo se contó', texto: 'Cada unidad se cuenta una sola vez, aunque esté dibujada en varias diapositivas. El rango sale del riel donde está dibujada; en un riel compartido, de su denominación; si no alcanza, de la ficha del organismo' + (R.bime ? ' y de la BIME (estructura vigente)' : '') + '. No se cuentan las cajas grises de contexto, las de borde punteado (no son unidades organizativas), las notas grises de procedencia («Ex …»), la caja del organismo ni las autoridades que encabezan el organigrama.' + (R.propuesta ? ' Propuesta: actual = sin cambios + deroga + homologa + reasigna + a evaluar + otros colores; propuesta = sin cambios + homologa + incorpora + reasigna + a evaluar + otros colores.' : '') + `\nCuadre: ${R.cajas} cajas leídas = ${U.length - soloG} unidades + ${rep.length} repeticiones + ${noc.length} cajas que no son unidades.` },
+        { titulo: 'Total por rango', cols: ['Rango', 'Unidades', 'Cómo se determinó'], filas: Object.entries(g).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, Object.entries(cuenta(U.filter(u => u.rango === k), u => u.fuente)).map(([a, b]) => a + ' ' + b).join(' · ')]).concat([['Total', U.length, '']]) },
+        { titulo: 'Conteo por riel y rango', cols, filas },
+        { titulo: 'Unidades dibujadas en más de una diapositiva (se cuentan una vez)', cols: ['Unidad', 'Diapositivas', 'Motivo'], filas: multi.map(u => [u.t, [...new Set(u.sls)].join(', '), u.repetida === 'continuación' ? 'Continuación (flecha punteada)' : u.repetida === 'gris' ? 'Repetida en gris' : 'Repetida sin indicación de continuidad']) },
+        { titulo: 'Cajas que no se cuentan', cols: ['Motivo', 'Cajas'], filas: Object.entries(motivos).sort((a, b) => b[1] - a[1]) },
+        { titulo: 'Observaciones', cols: ['Tipo', 'Qué se detectó', 'Diap.', 'Unidad', 'Detalle', 'Qué revisar'], filas: A.map(a => [a.tipo, a.regla, a.sl, a.unidad, a.det, a.accion]) },
+        { titulo: 'Listado de unidades', cols: ['N.º', 'Diap.', 'Unidad', 'Depende de', 'Riel', 'Rango', 'Procedencia'].concat(R.propuesta ? ['Movimiento'] : []), filas: U.map((u, i) => [i + 1, (u.sls || [u.sl]).join(', '), u.t, u.padre || '—', u.riel, u.rango, (u.proc || []).join('; ')].concat(R.propuesta ? [MOV_NOMBRE[u.mov] || u.mov] : [])) }
+      ]
+    };
+  }
+  const API = { informe, ACTUAL, PROP, leerPptx, contar, cruzarBime, movimiento, nz, denom, partesRiel, MOV_STD, MOV_NOMBRE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.NXConteo = API;
 })(typeof window !== 'undefined' ? window : globalThis);
