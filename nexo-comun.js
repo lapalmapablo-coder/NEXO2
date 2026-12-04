@@ -8,14 +8,14 @@
 
   /* ---------- identidad ---------- */
   NX.SECCIONES = {
-    rev: { nombre: 'Anexos II y IV', color: '#00A6B7', desc: 'Control de cambios de los Anexos II y IV con las jurisdicciones' },
+    rev: { nombre: 'AnexIA', color: '#00A6B7', desc: 'Control de cambios de los Anexos II y IV con las jurisdicciones' },
     cc: { nombre: 'Control Cruzado', color: '#2E6DA4', desc: 'Cruce de los Anexos I a V y la NFE' },
     org: { nombre: 'Conteo · Conteo de unidades', color: '#B8892A', desc: 'Conteo de unidades de estructuras vigentes y propuestas' },
     conteo: { nombre: 'Conteo (versión anterior)', color: '#B8892A', desc: 'Conteo hecho con la versión anterior, dentro de Control Cruzado' },
     ver: { nombre: 'Conteo · Contraste BIME', color: '#B8892A', desc: 'Organigramas en PPT contra la BIME y cortes de la BIME' }
   };
   /* de dónde salen los datos de un informe: NEXO (lectura de los archivos), BIME o ambos */
-  NX.fuenteDe = e => e.fuente || ({ rev: 'Anexos II y IV cargados en NEXO', cc: 'Anexos I a V y NFE leídos por NEXO (solo NEXO)', org: 'Organigrama en PowerPoint leído por NEXO (solo NEXO)', conteo: 'Organigrama en PowerPoint leído por NEXO (solo NEXO)', ver: 'Organigrama en PowerPoint (lectura de NEXO) y BIME' }[e.tool] || 'NEXO');
+  NX.fuenteDe = e => e.fuente || ({ rev: 'Anexos II y IV cargados en AnexIA (NEXO)', cc: 'Anexos I a V y NFE leídos por NEXO (solo NEXO)', org: 'Organigrama en PowerPoint leído por NEXO (solo NEXO)', conteo: 'Organigrama en PowerPoint leído por NEXO (solo NEXO)', ver: 'Organigrama en PowerPoint (lectura de NEXO) y BIME' }[e.tool] || 'NEXO');
   NX.INFORME = { azul: '242C4F', amarillo: 'E8BC63', fuente: 'Lora', tam: 12 };
 
   /* ---------- sesión ---------- */
