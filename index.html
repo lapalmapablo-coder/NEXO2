@@ -347,7 +347,7 @@ const CARD_TXT={nexo:['AnexIA','Análisis, revisión y corrección de las Respon
 const FLECHA='<svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 async function inicio(){
  const tools=['nexo','cc','org'].filter(can),nom=HOLA[ME.rol]||esc((ME.nombre||ME.u).split(' ')[0]);
- const txt='NEXO ordena la información, controla lo repetitivo y señala lo que conviene mirar, siempre con los criterios de la Dirección. La decisión sigue siendo del analista.'+(isJur()?' Desde AnexIA proponés los cambios a la estructura de '+esc(ME.ministerio||'tu ministerio')+'; la DNDO los revisa y te devuelve cada decisión con su comentario.':'');
+ const txt='NEXO es una asistencia para el trabajo de análisis de las estructuras organizativas de la Administración Pública Nacional.'+(isJur()?' Desde AnexIA proponés los cambios a la estructura de '+esc(ME.ministerio||'tu ministerio')+'; la DNDO los revisa y te devuelve cada decisión con su comentario.':'');
  return `<div class="home"><section class="hband"><div class="hin"><span class="hlogo"><img src="logo-nexo.png" alt="NEXO"></span><span class="hk">Dirección Nacional de Diseño Organizacional</span><h1>Hola, ${nom}.</h1><p>${txt}</p></div></section>
  <div class="hcards" style="--n:${tools.length||1}">${tools.map(k=>`<button class="hcard" style="--c:${({nexo:'var(--rev)',cc:'var(--cc)',org:'var(--ver)'})[k]}" onclick="go('${k}')"><span class="hic">${SI[k]}</span>${FLECHA}<h3>${CARD_TXT[k][0]}</h3><p>${CARD_TXT[k][1]}</p></button>`).join('')}</div>
 </div>`}
