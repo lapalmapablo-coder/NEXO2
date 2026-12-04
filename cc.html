@@ -217,6 +217,8 @@ footer{display:none}
 .autorizar{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12.5px;color:#1E4B6E;background:#F3FAFB;border:1px dashed #9BCFD7;border-radius:8px;padding:6px 9px;cursor:pointer}
 .autorizar span{display:block;color:#4A6377;margin-left:4px;flex:1}.autorizar.si{background:#E3F4E8;border-color:#7CC08F;border-style:solid}.autorizar input{margin-top:2px}
 .corr-res{background:#E9F6EC;border:1px solid #9FD3AE;border-radius:8px;padding:10px 12px;margin-top:4px}.corr-res.con-fallas{background:#FFF7E6;border-color:#F0C674}.corr-res ul{margin:6px 0 8px 18px;padding:0}
+.resumen-nfe{margin-bottom:8px}.resumen-nfe h3{margin:0 0 10px}.rn-kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.rn{background:#fff;border:1px solid #DCE3EA;border-radius:10px;padding:10px 16px;min-width:150px}.rn .v{font-size:26px;font-weight:700;color:#16324F;font-family:Lora,Georgia,serif}.rn .l{font-size:13px;color:#4A6377}
 </style>
 </head>
 <body>
@@ -1489,6 +1491,12 @@ async function ejecutarControl(archivos, modo) {
     inventario.push({ unidad: n, anexo: "", rango: r, fe: FE_RANGO[r] || "—", padre: "", ruta: "", org: "Anexo " + c.anexo, diapositivas: String(c.diapositiva),
       padreOrg: norm(c.padre || ""), depOk: null, nfe: (conNivel[n] || []).map(e => e.seccion).join(", "), feNFE: (conNivel[n] || []).map(e => e.nivel).join(", "), mov: "", estadoFE: "Solo organigrama" });
   }
+  /* resumen del NFE: cuántas unidades se derogan, incorporan y homologan, y por F.E. */
+  const resumenNFE = ["Derogaciones", "Incorporaciones", "Homologaciones"].map(sec => {
+    const l = E.filter(e => e.seccion === sec && !e.referencia), x = { seccion: sec, total: l.length, I: 0, II: 0, III: 0, IV: 0, sinNivel: 0, reasignaciones: 0 };
+    for (const e of l) { if (["I", "II", "III", "IV"].includes(e.nivel)) x[e.nivel]++; else x.sinNivel++; if (/reasignación/.test(tipoModificacion(e))) x.reasignaciones++; }
+    return x;
+  });
   const movimientos = E.filter(e => !e.referencia).map(e => ({ seccion: e.seccion, unidad: e.nombre, nivel: e.nivel || "", tipo: tipoModificacion(e),
     anterior: e.notas.map(x => x.texto).join(" "), correlato: e.ex || e.seccion === "Derogaciones" ? (e.ref && !e.ex ? "Sigue en los anexos" : "Correcto (no está en los anexos)") : (e.ref ? (emparejar(e.nombre, [e.ref])[1] === "exacta" || emparejar(e.nombre, [e.ref])[1] === "espacios" ? "Exacto" : "Difiere") : "Sin correlato"),
     rango: e.seccion === "Derogaciones" ? "" : (rango[e.ref] || ""), fe: e.seccion === "Derogaciones" ? "" : (FE_RANGO[rango[e.ref]] || "") }));
@@ -1571,9 +1579,69 @@ async function ejecutarControl(archivos, modo) {
     }
   }
 
+
+  /* --- 8. Denominación de referencia con error de tipeo: si los demás anexos coinciden entre sí y difieren del Anexo II/IV, el error está en la referencia */
+  {
+    const grupos = {};
+    for (const h of H) if (h.categoria === "Denominación" && /^Denominación distinta/.test(h.problema) && h.esperado && h.encontrado && unidadRef[h.esperado]) (grupos[h.esperado] ||= []).push(h);
+    for (const [ref, lst] of Object.entries(grupos)) {
+      const porForma = {}; for (const h of lst) (porForma[norm(h.encontrado).toUpperCase()] ||= new Set()).add(h.archivo);
+      const [forma, archs] = Object.entries(porForma).sort((a, b) => b[1].size - a[1].size)[0];
+      if (archs.size < 2 || sinAgudo(forma) === sinAgudo(norm(ref).toUpperCase())) continue;
+      const u = unidadRef[ref], an = anexoDe(ref);
+      add({ sev: "Error", archivo: an, categoria: "Formato de denominación", unidad: ref, problema: "Posible error de tipeo en la denominación",
+        detalle: `En ${[...archs].map(k => ARCH[k]).join(" y ")} la unidad está escrita igual entre sí y distinta de este anexo: ${explicarDiferencia(forma, ref)}. Si la forma correcta es la de los demás anexos, hay que corregir el Anexo ${an}.`,
+        esperado: forma, encontrado: norm(ref), ubic: `Encabezado de «${ref}» · unidad N.º ${u.num}`, buscar: ref, orden: u.parrafo.i,
+        fix: u.parrafo.partes ? null : { archivo: an, p: u.parrafo.i, de: u.parrafo.text.trim(), a: forma } });
+      for (const h of lst) if (norm(h.encontrado).toUpperCase() === forma) { h.sev = "Info"; h.problema = "Coincide con los demás anexos; difiere del Anexo " + an; h.detalle = `Se informa en el Anexo ${an} como posible error de tipeo. ` + h.detalle; h.fix = null; }
+    }
+  }
+  /* --- 9. Redacción: criterios de forma de Revisión en las responsabilidades primarias y las acciones */
+  {
+    const MAYUS = [["estado nacional", "ESTADO NACIONAL"], ["república argentina", "REPÚBLICA ARGENTINA"], ["republica argentina", "REPÚBLICA ARGENTINA"], ["ciudad autónoma de buenos aires", "CIUDAD AUTÓNOMA DE BUENOS AIRES"],
+      ["poder ejecutivo nacional", "PODER EJECUTIVO NACIONAL"], ["h. congreso de la nación", "H. CONGRESO DE LA NACIÓN"], ["honorable congreso de la nación", "HONORABLE CONGRESO DE LA NACIÓN"], ["poder legislativo", "PODER LEGISLATIVO"],
+      ["poder judicial", "PODER JUDICIAL"], ["jefatura de gabinete de ministros", "JEFATURA DE GABINETE DE MINISTROS"], ["administración pública nacional", "Administración Pública Nacional"], ["administracion publica nacional", "Administración Pública Nacional"]].map(([a, b]) => [new RegExp("(?<![\\p{L}])" + escRe(a) + "(?![\\p{L}])", "giu"), b]);
+    /* citas normativas: «Ley N° 22.520», «Decreto N° 50/19», «Decisión Administrativa N° 1/24» */
+    const CITA = /\b(?:Ley|Decreto|Decisión Administrativa|Resolución)\s+(?:N[°º]\s*)?\d[\d.]*(?:\/\d{2,4})?/g;
+    const citaBien = x => x.replace(/(Decreto\s+(?:N[°º]\s*)?\d{1,4})\/(?:19|20)(\d{2})\b/g, "$1/$2").replace(/(Decisión Administrativa\s+(?:N[°º]\s*)?\d{1,4})\/(?:19|20)(\d{2})\b/g, "$1/$2")
+      .replace(/\b(Ley|Decreto|Decisión Administrativa|Resolución)\s+(?=\d)/g, "$1 N° ").replace(/Nº/g, "N°").replace(/N°(?=\d)/g, "N° ").replace(/(Ley\s+N°\s*)(\d{2})(\d{3})(?![\d.])/g, "$1$2.$3");
+    const unidadDe2 = (an, i) => { const us = (an === "II" ? uII : uIV).filter(u => u.parrafo.i <= i); const u = us[us.length - 1]; return u ? (u.tipo ? norm(u.crudo) : u.nombre) : null; };
+    for (const [an, d, us] of [["II", dII, uII], ["IV", dIV, uIV]]) {
+      const cab = new Set(us.flatMap(u => u.renglones.flatMap(p => (p.partes || [p]).map(q => q.i))));
+      let sec = null; const vistasAcc = {};
+      for (const p of d.paras) {
+        const tn = norm(p.text).replace(/:+$/, "").toUpperCase();
+        if (!tn) continue;
+        if (tn === "RESPONSABILIDAD PRIMARIA") { sec = "rp"; continue; }
+        if (/^ACCIONES( TIPO)?$/.test(tn)) { sec = "acc"; continue; }
+        if (cab.has(p.i) || RE_ROTULO.test(norm(p.text)) || tn.startsWith("PLANILLA ANEXA")) { sec = null; continue; }
+        if (!sec) continue;
+        const u = unidadDe2(an, p.i); if (!u) continue;
+        const t = norm(p.text), cambios = [], avisos = [];
+        for (const [re, a] of MAYUS) for (const m of t.matchAll(re)) if (m[0] !== a) cambios.push({ de: m[0], a, por: "va escrito así" });
+        for (const m of t.matchAll(CITA)) { const a = citaBien(m[0]); if (a !== m[0]) cambios.push({ de: m[0], a, por: "forma de citar la norma" }); }
+        if (/Nº/.test(t.replace(CITA, ""))) cambios.push({ de: "Nº", a: "N°", por: "se escribe con el signo de grado" });
+        if (/\bMinisterio de (?:la |los |las |el )?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(t)) avisos.push("«Ministerio de …»: si es otro ministerio va en mayúscula sostenida (MINISTERIO DE …); si es el propio, «el Ministerio»");
+        if (sec === "acc") {
+          const w = (t.split(/\s+/)[0] || "").replace(/[^\p{L}]/gu, "");
+          if (w && !/(ar|er|ir|ír)$/i.test(w)) avisos.push(`la acción no empieza con un verbo en infinitivo («${w}»)`);
+          const k = clave(t); (vistasAcc[u] ||= {});
+          if (vistasAcc[u][k]) avisos.push("repite otra acción de la misma unidad"); else vistasAcc[u][k] = 1;
+        }
+        const lista = [...new Map(cambios.map(c => [c.de + c.a, c])).values()];
+        if (!lista.length && !avisos.length) continue;
+        add({ sev: "Advertencia", archivo: an, categoria: "Redacción", unidad: u, problema: lista.length ? "Criterios de redacción" : (avisos[0].startsWith("la acción no") ? "Acción sin verbo en infinitivo" : avisos[0].startsWith("repite") ? "Acción repetida" : "Criterios de redacción"),
+          detalle: lista.map(c => `«${c.de}» → «${c.a}» (${c.por})`).concat(avisos.map(a => a[0].toUpperCase() + a.slice(1))).join(" · ") + `. ${sec === "rp" ? "Responsabilidad primaria" : "Acciones"}, página ${p.pag}.`,
+          encontrado: t.length < 400 && lista.length ? t : "", esperado: t.length < 400 && lista.length ? lista.reduce((x, c) => x.split(c.de).join(c.a), t) : "",
+          ubic: `${sec === "rp" ? "Responsabilidad primaria" : "Acciones"} de «${u}» · página ${p.pag}`, buscar: (lista[0] || {}).de || t.slice(0, 40), orden: p.i,
+          fix: lista.length ? { archivo: an, p: p.i, tipo: "palabras", flex: true, cambios: lista.map(c => ({ de: c.de, a: c.a })), desc: lista.map(c => `«${c.de}» → «${c.a}»`).join(", ") } : null });
+      }
+    }
+  }
+
   const SEVO = { Error: 0, Advertencia: 1, Info: 2 };
   H.sort((a, b) => (SEVO[a.sev] - SEVO[b.sev]) || (a.orden - b.orden));
-  return { hallazgos: H, modo, organismo: (ORG && ORG.nombre) || nfe.organismo || (uII[0] && uII[0].ruta[0]) || "", dependenciaOrganismo: ORG ? ORG.dependencia : [], conteo, inventario, movimientos,
+  return { hallazgos: H, modo, organismo: (ORG && ORG.nombre) || nfe.organismo || (uII[0] && uII[0].ruta[0]) || "", dependenciaOrganismo: ORG ? ORG.dependencia : [], conteo, inventario, movimientos, resumenNFE,
     totales: { II: nII.length, IV: nIV.length, I: Object.keys(presI).length, III: Object.keys(presIII).length, cajasI: orgI.length, cajasIII: orgIII.length, nfeConNivel: Object.keys(conNivel).length, nfeRenglones: E.length },
     archivos: Object.fromEntries(Object.entries(archivos).filter(([, f]) => f).map(([k, f]) => [k, f.name])), cargados: has };
 }
@@ -1622,10 +1690,13 @@ function segmentosA(sp) {
 }
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /* Reemplaza la primera aparición de «de» (tolerando diferencias de espacios y de forma Unicode) por «a». */
-function reemplazarEnSegs(segs, de, a, todas, palabra) {
+function reemplazarEnSegs(segs, de, a, todas, palabra, flex) {
   const txt = segs.map(s => s.text).join("");
-  const patron = escRe(norm(de).normalize("NFC")).replace(/ /g, "[\\s\\u00a0\\u2007\\u202f]+");
-  const re = new RegExp((palabra ? "(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])" : "") + patron + (palabra ? "(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])" : ""), "g");
+  const VOC = { a: "[aá]", e: "[eé]", i: "[ií]", o: "[oó]", u: "[uú]", A: "[AÁ]", E: "[EÉ]", I: "[IÍ]", O: "[OÓ]", U: "[UÚ]", "á": "[aá]", "é": "[eé]", "í": "[ií]", "ó": "[oó]", "ú": "[uú]", "Á": "[AÁ]", "É": "[EÉ]", "Í": "[IÍ]", "Ó": "[OÓ]", "Ú": "[UÚ]" };
+  let patron = escRe(norm(de).normalize("NFC"));
+  if (flex) patron = [...patron].map(c => VOC[c] || c).join("");
+  patron = patron.replace(/ /g, "[\\s\\u00a0\\u2007\\u202f]+");
+  const re = new RegExp((palabra ? "(?<![0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ])" : "") + patron + (palabra ? "(?![0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ])" : ""), "g");
   const ms = []; let m; while ((m = re.exec(txt))) { ms.push([m.index, m.index + m[0].length]); if (!todas) break; if (!m[0].length) re.lastIndex++; }
   if (!ms.length) return 0;
   let n = 0;
@@ -1655,7 +1726,7 @@ function parrafosDocx(doc) {
 }
 function aplicarFix(segs, f) {
   if (f.entero) { const full = segs.map(s => s.text).join(""); return norm(full) === norm(f.de) && segs.every(s => s.ed) && aplicarRango(segs, 0, full.length, f.a); }
-  if (f.tipo === "palabras") { let n = 0; for (const c of f.cambios) n += reemplazarEnSegs(segs, c.de, c.a, true, true); return n > 0; }
+  if (f.tipo === "palabras") { let n = 0; for (const c of f.cambios) n += reemplazarEnSegs(segs, c.de, c.a, true, !/^\W|\W$/.test(c.de), f.flex); return n > 0; }
   if (f.caja && f.de && norm(f.caja) === norm(f.de) && reemplazarEnSegs(segs, f.caja.replace(/\n/g, " "), f.a)) return true;
   if (reemplazarEnSegs(segs, f.de, f.a)) return true;
   /* cuadro de varias líneas: se cambian las palabras que difieren, una por una */
@@ -2067,6 +2138,7 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
       kpis: [['Errores', n('Error')], ['A revisar', n('Advertencia')], ['Notas', n('Info')], ['F.E. descalzadas', R.inventario.filter(x => x.estadoFE === 'Descalzada').length], ['Unidades Anexo II', R.totales.II], ['Unidades Anexo IV', R.totales.IV]],
       secciones: [
         { titulo: 'Hallazgos', cols: ['Gravedad', 'Anexo', 'Unidad', 'Problema', 'Detalle', 'Dónde'], filas: H.map(h => [SEV[h.sev], ARCH[h.archivo], h.unidad, h.problema, h.detalle, h.ubic]) },
+        { titulo: 'Resumen del NFE', cols: ['Movimiento', 'Total', 'F.E. I', 'F.E. II', 'F.E. III', 'F.E. IV', 'Sin nivel'], filas: (R.resumenNFE || []).map(x => [{ Derogaciones: 'Se derogan', Incorporaciones: 'Se incorporan', Homologaciones: 'Se homologan o reasignan' }[x.seccion] + (x.reasignaciones ? ' (' + x.reasignaciones + ' con cambio de F.E.)' : ''), x.total, x.I, x.II, x.III, x.IV, x.sinNivel]) },
         { titulo: 'Unidades por rango', cols: ['Rango', 'F.E.', 'Organigramas I + III', 'Anexos II + IV', 'Diferencia', 'Con nivel en el NFE'], filas: rangos },
         { titulo: 'Funciones Ejecutivas descalzadas', cols: ['Unidad', 'Anexo', 'Rango', 'F.E. que corresponde', 'F.E. en el NFE'], filas: R.inventario.filter(x => x.estadoFE === 'Descalzada').map(x => [x.unidad, x.anexo, x.rango, x.fe, x.feNFE]) }
       ].concat(R.criteriosOff && R.criteriosOff.length ? [{ titulo: 'Controles desactivados por el administrador', texto: R.criteriosOff.join('\n') }] : []) };
@@ -2395,8 +2467,15 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
   function pintarMovimientos() {
     const M = R.movimientos;
     if (!M.length) { $("#p-movimientos").innerHTML = `<div class="vacio">El NFE no tiene renglones con nivel.</div>`; return; }
+    const RS = R.resumenNFE || [], NOM = { Derogaciones: "Se derogan", Incorporaciones: "Se incorporan", Homologaciones: "Se homologan o reasignan" };
+    const tot = k => RS.reduce((n, x) => n + x[k], 0), hay0 = RS.some(x => x.sinNivel);
+    const resumen = `<div class="resumen-nfe"><h3>Resumen del NFE</h3>
+      <div class="rn-kpis">${RS.map(x => `<div class="rn"><div class="v">${x.total}</div><div class="l">${NOM[x.seccion]}${x.seccion === "Homologaciones" && x.reasignaciones ? `<br><small>${x.reasignaciones} con cambio de F.E.</small>` : ""}</div></div>`).join("")}</div>
+      <table class="t"><thead><tr><th>Por Función Ejecutiva</th><th class="n">F.E. I</th><th class="n">F.E. II</th><th class="n">F.E. III</th><th class="n">F.E. IV</th>${hay0 ? `<th class="n">Sin nivel</th>` : ""}<th class="n">Total</th></tr></thead><tbody>
+      ${RS.map(x => `<tr><td>${NOM[x.seccion]}</td>${["I", "II", "III", "IV"].map(k => `<td class="n">${x[k] || "—"}</td>`).join("")}${hay0 ? `<td class="n">${x.sinNivel || "—"}</td>` : ""}<td class="n"><b>${x.total}</b></td></tr>`).join("")}
+      </tbody></table></div>`;
     const cor = s => /Exacto|Correcto/.test(s) ? `<span class="si">✓</span> ${esc(s)}` : `<span class="no">✗</span> ${esc(s)}`;
-    $("#p-movimientos").innerHTML = `<table class="t"><thead><tr><th>Sección</th><th>Unidad</th><th>Nivel</th><th>Movimiento</th><th>Situación anterior</th><th>Correlato en anexos</th></tr></thead><tbody>
+    $("#p-movimientos").innerHTML = resumen + `<h3 style="margin:18px 0 8px">Detalle de los renglones</h3><table class="t"><thead><tr><th>Sección</th><th>Unidad</th><th>Nivel</th><th>Movimiento</th><th>Situación anterior</th><th>Correlato en anexos</th></tr></thead><tbody>
       ${M.map(m => `<tr><td>${esc(m.seccion)}</td><td><b>${esc(m.unidad)}</b></td><td class="n"><b>${esc(m.nivel)}</b>${m.fe && m.nivel && m.fe !== m.nivel && m.fe !== "Extraesc." ? `<br><span class="estado Descalzada">corresponde ${esc(m.fe)}</span>` : ""}</td>
         <td>${esc(m.tipo)}</td><td style="font-size:12px;font-style:italic">${esc(m.anterior)}</td><td style="font-size:12px">${cor(m.correlato)}</td></tr>`).join("")}</tbody></table>`;
   }
@@ -2481,6 +2560,11 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
     wi.eachRow((row, i) => { if (i < 2) return; ["G", "J"].forEach(L => { if (row.getCell(L).value === "NO") row.getCell(L).font = { ...F, bold: true, color: { argb: "FFC0392B" } }; });
       if (row.getCell("N").value === "Descalzada") row.getCell("N").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF4DC" } }; });
 
+    // Resumen del NFE
+    const wr2 = wb.addWorksheet("Resumen NFE");
+    encab(wr2, [["Movimiento", "s", 30], ["Total", "t", 10], ["F.E. I", "i1", 10], ["F.E. II", "i2", 10], ["F.E. III", "i3", 10], ["F.E. IV", "i4", 10], ["Sin nivel", "sn", 10], ["Con cambio de F.E.", "re", 18]]);
+    for (const x of R.resumenNFE || []) wr2.addRow({ s: { Derogaciones: "Se derogan", Incorporaciones: "Se incorporan", Homologaciones: "Se homologan o reasignan" }[x.seccion], t: x.total, i1: x.I, i2: x.II, i3: x.III, i4: x.IV, sn: x.sinNivel, re: x.seccion === "Homologaciones" ? x.reasignaciones : "" });
+    cuerpo(wr2);
     // Movimientos
     const wm = wb.addWorksheet("Movimientos NFE");
     encab(wm, [["Sección", "s", 16], ["Unidad", "u", 60], ["Nivel", "n", 8], ["F.E. que corresponde", "fe", 12], ["Movimiento", "t", 40], ["Situación anterior", "a", 60], ["Correlato en anexos", "c", 28]]);
