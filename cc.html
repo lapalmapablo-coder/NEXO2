@@ -216,6 +216,7 @@ footer{display:none}
 .barra-corr .acc{display:flex;gap:8px;flex-wrap:wrap}.barra-corr .btn{padding:6px 12px;font-size:13px}
 .autorizar{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12.5px;color:#1E4B6E;background:#F3FAFB;border:1px dashed #9BCFD7;border-radius:8px;padding:6px 9px;cursor:pointer}
 .autorizar span{display:block;color:#4A6377;margin-left:4px;flex:1}.autorizar.si{background:#E3F4E8;border-color:#7CC08F;border-style:solid}.autorizar input{margin-top:2px}
+.btn-voc{margin-top:8px;font-size:12px;background:#fff;border:1px solid #C9D6E0;border-radius:7px;padding:4px 9px;color:#4A6377;cursor:pointer}.btn-voc:hover{background:#F3F6F9}
 .corr-res{background:#E9F6EC;border:1px solid #9FD3AE;border-radius:8px;padding:10px 12px;margin-top:4px}.corr-res.con-fallas{background:#FFF7E6;border-color:#F0C674}.corr-res ul{margin:6px 0 8px 18px;padding:0}
 .resumen-nfe{margin-bottom:8px}.resumen-nfe h3{margin:0 0 10px}.rn-kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .rn{background:#fff;border:1px solid #DCE3EA;border-radius:10px;padding:10px 16px;min-width:150px}.rn .v{font-size:26px;font-weight:700;color:#16324F;font-family:Lora,Georgia,serif}.rn .l{font-size:13px;color:#4A6377}
@@ -356,6 +357,7 @@ footer{display:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="diccionario-es.js"></script>
 <script>/* CONTROL CRUZADO — motor de lectura y controles (sin IA, reglas determinísticas).
    Lee: Anexo I y III (PPTX), Anexo II y IV (DOCX), Anexo V / NFE (DOCX). */
 "use strict";
@@ -453,6 +455,25 @@ DEMOCRÁTICO REPÚBLICA PETRÓLEO GEOTÉRMICA EÓLICA EÓLICO TRÁFICO CÓMPUTO 
 PRÁCTICA* PRÁCTICAS* TRÁNSITO* TRÁMITE* TRÁMITES* PÚBLICO* PÚBLICA* PÚBLICOS* PÚBLICAS* CRÍTICO* CRÍTICA* MÉDICO* MÉDICA* MÉDICOS* MÉDICAS*
 PRÉSTAMO* PRÉSTAMOS* TÉRMINO* TÉRMINOS* LÍMITE* LÍMITES* CATÁLOGOS* CONTINÚA* ÚLTIMO* ÚLTIMA*`;
 const sinAgudo = w => w.normalize("NFD").replace(/́/g, "").normalize("NFC");
+
+/* Vocabulario de la DNDO: términos correctos que el diccionario general no trae. Se suman los que cada usuario agrega con «No es un error». */
+const VOCAB_DNDO = `reasignación reasignaciones reasignar reasigna reasignada reasignado homologación homologaciones homologar homologa homologada derogación derogaciones
+incorporaciones nomenclador nomencladores organigrama organigramas extraescalafonaria extraescalafonario escalafonario escalafonaria subrogancia subrogante
+enológico enológica enológicos enológicas registral registrales alimentarius codex vitivinicultura vitivinícola vitivinícolas vitícola vinícola fraccionamiento
+fraccionadores fraccionador trazabilidad georreferenciación georreferenciada geoespacial ciberseguridad interoperabilidad sumarial sumariales sumariante
+fiscalizable fiscalizables jurisdiccional jurisdiccionales interjurisdiccional interjurisdiccionales infraccional infraccionales genuinidad desregulación
+desburocratización digitalización despapelización presupuestario presupuestaria presupuestarios presupuestarias intersectorial intersectoriales
+interinstitucional interinstitucionales multilateral multilaterales plurianual plurianuales sinep infoleg bime gde`;
+function vocabularioCC() {
+  const v = new Set(VOCAB_DNDO.split(/\s+/).filter(Boolean).map(w => w.toLowerCase()));
+  try { for (const w of JSON.parse(localStorage.getItem("cc_vocabulario") || "[]")) v.add(String(w).toLowerCase()); } catch (e) {}
+  return v;
+}
+function agregarVocabularioCC(ws) {
+  let l = []; try { l = JSON.parse(localStorage.getItem("cc_vocabulario") || "[]"); } catch (e) {}
+  for (const w of ws) if (!l.includes(w.toLowerCase())) l.push(w.toLowerCase());
+  try { localStorage.setItem("cc_vocabulario", JSON.stringify(l)); } catch (e) {}
+}
 const TILDES = (() => { const m = {}; for (let w of TILDES_LISTA.split(/\s+/)) { if (!w) continue; const soloMay = w.endsWith("*"); w = w.replace("*", ""); m[sinAgudo(w)] = { w, soloMay }; } return m; })();
 /* Forma correcta de una palabra (null si está bien o si no se sabe). */
 function tildeCorrecta(w) {
@@ -1493,8 +1514,8 @@ async function ejecutarControl(archivos, modo) {
   }
   /* resumen del NFE: cuántas unidades se derogan, incorporan y homologan, y por F.E. */
   const resumenNFE = ["Derogaciones", "Incorporaciones", "Homologaciones"].map(sec => {
-    const l = E.filter(e => e.seccion === sec && !e.referencia), x = { seccion: sec, total: l.length, I: 0, II: 0, III: 0, IV: 0, sinNivel: 0, reasignaciones: 0 };
-    for (const e of l) { if (["I", "II", "III", "IV"].includes(e.nivel)) x[e.nivel]++; else x.sinNivel++; if (/reasignación/.test(tipoModificacion(e))) x.reasignaciones++; }
+    const l = E.filter(e => e.seccion === sec && !e.referencia), x = { seccion: sec, total: l.length, I: 0, II: 0, III: 0, IV: 0, sinNivel: 0, reasignaciones: 0, re: { I: 0, II: 0, III: 0, IV: 0, sinNivel: 0 } };
+    for (const e of l) { const nv = ["I", "II", "III", "IV"].includes(e.nivel) ? e.nivel : "sinNivel"; x[nv]++; if (/reasignación/.test(tipoModificacion(e))) { x.reasignaciones++; x.re[nv]++; } } /* reasignación = homologación con «Nivel anterior» (cambia la F.E.) */
     return x;
   });
   const movimientos = E.filter(e => !e.referencia).map(e => ({ seccion: e.seccion, unidad: e.nombre, nivel: e.nivel || "", tipo: tipoModificacion(e),
@@ -1594,6 +1615,69 @@ async function ejecutarControl(archivos, modo) {
         esperado: forma, encontrado: norm(ref), ubic: `Encabezado de «${ref}» · unidad N.º ${u.num}`, buscar: ref, orden: u.parrafo.i,
         fix: u.parrafo.partes ? null : { archivo: an, p: u.parrafo.i, de: u.parrafo.text.trim(), a: forma } });
       for (const h of lst) if (norm(h.encontrado).toUpperCase() === forma) { h.sev = "Info"; h.problema = "Coincide con los demás anexos; difiere del Anexo " + an; h.detalle = `Se informa en el Anexo ${an} como posible error de tipeo. ` + h.detalle; h.fix = null; }
+    }
+  }
+
+  /* --- 10. Tipeo y tildes en el texto, con diccionario de español: palabras que no existen y tienen una corrección clara, palabras repetidas y espacios */
+  {
+    let SP = null;
+    try { if (!window.__ccSP && window.NX_DIC_ES && window.nspell) window.__ccSP = nspell(NX_DIC_ES.aff, NX_DIC_ES.dic); SP = window.__ccSP || null; } catch (e) { console.warn("diccionario", e); }
+    const VOC = vocabularioCC();
+    const textos = [];
+    for (const [an, d] of [["II", dII], ["IV", dIV], ["V", dV]]) for (const p of d.paras) if (p.text.trim()) textos.push({ an, p });
+    const palabras = t => (norm(t).match(RE_PALABRA) || []);
+    const frec = {};
+    for (const x of textos) for (const w of palabras(x.p.text)) { const k = w.toLowerCase(); frec[k] = (frec[k] || 0) + 1; }
+    const dist1 = (a, b) => {
+      if (a === b || Math.abs(a.length - b.length) > 1) return false;
+      let i = 0; while (i < a.length && a[i] === b[i]) i++;
+      if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+      return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+    };
+    const cache = {};
+    const revisar = (w, primera) => {
+      if (!SP || w.length < 4 || /\d/.test(w)) return null;
+      const may = w === w.toUpperCase(), cap = !may && w[0] === w[0].toUpperCase();
+      if (may && w.length <= 5) return null;              // siglas
+      const propio = cap && !primera;                    // con mayúscula en mitad de frase: puede ser un nombre propio
+      const k = w.toLowerCase();
+      if (VOC.has(k) || VOC.has(sinAgudo(k))) return null;
+      if ((k + (propio ? "|p" : "")) in cache) return cache[k + (propio ? "|p" : "")];
+      let r = null;
+      if (!SP.correct(w) && !SP.correct(k) && !SP.correct(k[0].toUpperCase() + k.slice(1)) && (frec[k] || 0) <= 1) {
+        const sg = SP.suggest(k).find(x => { const xl = x.toLowerCase(), xs = sinAgudo(xl), ks = sinAgudo(k);
+          if (xs === ks) return true;
+          if (dist1(xs, ks)) return !(ks.startsWith(xs) && ks.length === xs.length + 1);
+          return ks.length >= 8 && (frec[xl] || 0) >= 1 && levenshtein(xs, ks) === 2; /* dos letras cambiadas, solo si la palabra correcta ya aparece en los anexos */ });
+        if (sg && (!propio || (frec[sg.toLowerCase()] || 0) >= 2)) r = { a: sg.toLowerCase(), tilde: sinAgudo(sg.toLowerCase()) === sinAgudo(k) };
+      }
+      return (cache[k + (propio ? "|p" : "")] = r);
+    };
+    const conCaso = (w, a) => w === w.toUpperCase() ? a.toUpperCase() : (w[0] === w[0].toUpperCase() ? a[0].toUpperCase() + a.slice(1) : a);
+    const yaTipeo = new Set(H.filter(h => h.problema === "Posible error de tipeo en la denominación").map(h => h.archivo + "|" + h.orden));
+    for (const { an, p } of textos) {
+      if (yaTipeo.has(an + "|" + p.i)) continue;
+      const t = p.text, cambios = [], av = [];
+      const rep2 = norm(t).match(/(^|[^\p{L}])(\p{L}{2,}) \2(?=[^\p{L}]|$)/iu);
+      if (rep2 && !/^(I|II|III|IV)$/.test(rep2[2])) cambios.push({ de: rep2[2] + " " + rep2[2], a: rep2[2], por: "palabra repetida", cat: "Tipeo" });
+      palabras(t).forEach((w, k) => {
+        if (tildeCorrecta(w)) return;                     // ya lo informa «Ortografía»
+        const r = revisar(w, k === 0 || /[.:;]\s*$/.test(norm(t).slice(0, norm(t).indexOf(w))));
+        if (r) cambios.push({ de: w, a: conCaso(w, r.a), por: r.tilde ? "tilde" : "posible error de tipeo", cat: r.tilde ? "Ortografía" : "Tipeo" });
+      });
+      const sinTab = t.replace(/ *\t+ */g, "\t");
+      if (/\S {2,}\S/.test(sinTab)) av.push("doble espacio entre palabras");
+      if (/[^\s\t] +[,.;:](?!\d)/.test(sinTab)) av.push("espacio antes de un signo de puntuación");
+      const lista = [...new Map(cambios.map(c => [c.de + c.a, c])).values()];
+      if (!lista.length && !av.length) continue;
+      const u = an === "V" ? null : (() => { const us = (an === "II" ? uII : uIV).filter(x => x.parrafo.i <= p.i); const x = us[us.length - 1]; return x ? (x.tipo ? norm(x.crudo) : x.nombre) : null; })();
+      const soloTilde = lista.length && lista.every(c => c.cat === "Ortografía") && !av.length;
+      add({ sev: "Advertencia", archivo: an, categoria: soloTilde ? "Ortografía" : "Tipeo", unidad: an === "V" ? norm(t).replace(/\s+(I|II|III|IV)$/, "") : (u || norm(t).slice(0, 80)),
+        problema: soloTilde ? "Falta tilde" : lista.some(c => c.por === "posible error de tipeo") ? "Posible error de tipeo" : lista.some(c => c.por === "tilde") ? "Tildes y tipeo" : lista.length ? "Palabra repetida" : "Espacios",
+        detalle: lista.map(c => `«${c.de}» → «${c.a}» (${c.por})`).concat(av).join(" · ") + `. Página ${p.pag}.` + (lista.some(c => c.por === "posible error de tipeo") ? " Verificar antes de autorizar: la sugerencia sale del diccionario de español." : ""),
+        ubic: an === "V" ? "NFE" : `Texto de «${u || "—"}» · página ${p.pag}`, buscar: (lista[0] || {}).de || norm(t).slice(0, 40), orden: p.i,
+        dudosas: lista.filter(c => c.por === "posible error de tipeo").map(c => c.de),
+        fix: { archivo: an, p: p.i, tipo: "palabras", cambios: lista.map(c => ({ de: c.de, a: c.a })), espacios: av.length > 0, desc: lista.map(c => `«${c.de}» → «${c.a}»`).concat(av.length ? ["corregir espacios"] : []).join(", ") } });
     }
   }
   /* --- 9. Redacción: criterios de forma de Revisión en las responsabilidades primarias y las acciones */
@@ -1715,6 +1799,19 @@ function aplicarRango(segs, s0, e0, a) {
   });
   return true;
 }
+/* dobles espacios y espacio antes de un signo, dentro del texto (sin tocar tabulaciones) */
+function arreglarEspacios(segs) {
+  let n = 0, prevEsp = false;
+  for (const s of segs) {
+    if (!s.ed) { prevEsp = false; continue; }
+    let t = s.text.replace(/ {2,}/g, " ");
+    if (prevEsp) t = t.replace(/^ +/, "");
+    t = t.replace(/ +(?=[,.;:](?!\d))/g, "");
+    if (t !== s.text) { s.node.textContent = t; s.text = t; n++; if (/^\s|\s$/.test(t)) s.node.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve"); }
+    if (t.length) prevEsp = / $/.test(t);
+  }
+  return n;
+}
 function parrafosDocx(doc) {
   const body = doc.getElementsByTagNameNS(W_NS, "body")[0], out = [];
   for (const el of body.childNodes) {
@@ -1726,7 +1823,7 @@ function parrafosDocx(doc) {
 }
 function aplicarFix(segs, f) {
   if (f.entero) { const full = segs.map(s => s.text).join(""); return norm(full) === norm(f.de) && segs.every(s => s.ed) && aplicarRango(segs, 0, full.length, f.a); }
-  if (f.tipo === "palabras") { let n = 0; for (const c of f.cambios) n += reemplazarEnSegs(segs, c.de, c.a, true, !/^\W|\W$/.test(c.de), f.flex); return n > 0; }
+  if (f.tipo === "palabras") { let n = 0; for (const c of f.cambios) n += reemplazarEnSegs(segs, c.de, c.a, true, !/^\W|\W$/.test(c.de), f.flex); if (f.espacios) n += arreglarEspacios(segs); return n > 0; }
   if (f.caja && f.de && norm(f.caja) === norm(f.de) && reemplazarEnSegs(segs, f.caja.replace(/\n/g, " "), f.a)) return true;
   if (reemplazarEnSegs(segs, f.de, f.a)) return true;
   /* cuadro de varias líneas: se cambian las palabras que difieren, una por una */
@@ -2138,7 +2235,7 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
       kpis: [['Errores', n('Error')], ['A revisar', n('Advertencia')], ['Notas', n('Info')], ['F.E. descalzadas', R.inventario.filter(x => x.estadoFE === 'Descalzada').length], ['Unidades Anexo II', R.totales.II], ['Unidades Anexo IV', R.totales.IV]],
       secciones: [
         { titulo: 'Hallazgos', cols: ['Gravedad', 'Anexo', 'Unidad', 'Problema', 'Detalle', 'Dónde'], filas: H.map(h => [SEV[h.sev], ARCH[h.archivo], h.unidad, h.problema, h.detalle, h.ubic]) },
-        { titulo: 'Resumen del NFE', cols: ['Movimiento', 'Total', 'F.E. I', 'F.E. II', 'F.E. III', 'F.E. IV', 'Sin nivel'], filas: (R.resumenNFE || []).map(x => [{ Derogaciones: 'Se derogan', Incorporaciones: 'Se incorporan', Homologaciones: 'Se homologan o reasignan' }[x.seccion] + (x.reasignaciones ? ' (' + x.reasignaciones + ' con cambio de F.E.)' : ''), x.total, x.I, x.II, x.III, x.IV, x.sinNivel]) },
+        { titulo: 'Resumen del NFE', cols: ['Movimiento', 'Total', 'F.E. I', 'F.E. II', 'F.E. III', 'F.E. IV', 'Sin nivel'], filas: (R.resumenNFE || []).map(x => [{ Derogaciones: 'Se derogan', Incorporaciones: 'Se incorporan', Homologaciones: 'Se homologan' }[x.seccion] + (x.reasignaciones ? ', de las cuales ' + x.reasignaciones + (x.reasignaciones === 1 ? ' es reasignación (cambia' : ' son reasignaciones (cambian') + ' su F.E.)' : ''), x.total, x.I, x.II, x.III, x.IV, x.sinNivel]) },
         { titulo: 'Unidades por rango', cols: ['Rango', 'F.E.', 'Organigramas I + III', 'Anexos II + IV', 'Diferencia', 'Con nivel en el NFE'], filas: rangos },
         { titulo: 'Funciones Ejecutivas descalzadas', cols: ['Unidad', 'Anexo', 'Rango', 'F.E. que corresponde', 'F.E. en el NFE'], filas: R.inventario.filter(x => x.estadoFE === 'Descalzada').map(x => [x.unidad, x.anexo, x.rango, x.fe, x.feNFE]) }
       ].concat(R.criteriosOff && R.criteriosOff.length ? [{ titulo: 'Controles desactivados por el administrador', texto: R.criteriosOff.join('\n') }] : []) };
@@ -2397,6 +2494,19 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
       const id = +c.dataset.id; c.checked ? autorizadas.add(id) : autorizadas.delete(id); c.closest(".autorizar").classList.toggle("si", c.checked); pintarBarraCorr();
     }));
     pintarBarraCorr();
+    $("#listaH").querySelectorAll(".btn-voc").forEach(b => b.addEventListener("click", () => {
+      const h0 = R.hallazgos[+b.dataset.id]; if (!h0) return;
+      const ws = h0.dudosas.map(w => w.toLowerCase()); agregarVocabularioCC(ws);
+      /* se quita esa palabra de todas las observaciones de tipeo */
+      R.hallazgos = R.hallazgos.filter(h => {
+        if (!h.dudosas || !h.dudosas.some(w => ws.includes(w.toLowerCase()))) return true;
+        h.dudosas = h.dudosas.filter(w => !ws.includes(w.toLowerCase()));
+        if (h.fix) h.fix.cambios = h.fix.cambios.filter(c => !ws.includes(c.de.toLowerCase()));
+        h.detalle = h.detalle.split(" · ").filter(x => !ws.some(w => x.toLowerCase().startsWith("«" + w + "»"))).join(" · ");
+        return !!(h.fix && (h.fix.cambios.length || h.fix.espacios));
+      });
+      autorizadas.clear(); mostrarInforme();
+    }));
     $("#listaH").querySelectorAll(".marcar input").forEach(c => c.addEventListener("change", () => {
       c.checked ? hechos.add(c.dataset.key) : hechos.delete(c.dataset.key); c.closest(".hallazgo").classList.toggle("hecho", c.checked);
     }));
@@ -2415,6 +2525,7 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
         ${bloqueDif(h)}
         ${h.lista ? `<details><summary>Ver las ${h.lista.length} unidades</summary><ul class="lista-u">${h.lista.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
         <div class="donde">${h.ubic ? `<span class="ubic"><b>Dónde:</b> ${esc(h.ubic)}</span>` : ""}${botonCopiar(h)}</div>
+        ${h.dudosas && h.dudosas.length ? `<button class="btn-voc" data-id="${h.id}">No es un error: agregar ${h.dudosas.map(w => "«" + esc(w) + "»").join(", ")} al vocabulario</button>` : ""}
         ${h.fix && R.cargados[h.fix.archivo] ? `<label class="autorizar ${autorizadas.has(h.id) ? "si" : ""}"><input type="checkbox" data-id="${h.id}" ${autorizadas.has(h.id) ? "checked" : ""}> Autorizo que la herramienta corrija esto en el ${esc(ARCH[h.fix.archivo])}<span>${esc(descFix(h))}</span></label>` : ""}</div>`);
     // si dos observaciones copian el mismo texto correcto, el botón se muestra una sola vez
     return `<div class="hallazgo ${h0.sev} ${hechos.has(key) ? "hecho" : ""}">
@@ -2467,12 +2578,13 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
   function pintarMovimientos() {
     const M = R.movimientos;
     if (!M.length) { $("#p-movimientos").innerHTML = `<div class="vacio">El NFE no tiene renglones con nivel.</div>`; return; }
-    const RS = R.resumenNFE || [], NOM = { Derogaciones: "Se derogan", Incorporaciones: "Se incorporan", Homologaciones: "Se homologan o reasignan" };
+    const RS = R.resumenNFE || [], NOM = { Derogaciones: "Se derogan", Incorporaciones: "Se incorporan", Homologaciones: "Se homologan" };
     const tot = k => RS.reduce((n, x) => n + x[k], 0), hay0 = RS.some(x => x.sinNivel);
     const resumen = `<div class="resumen-nfe"><h3>Resumen del NFE</h3>
-      <div class="rn-kpis">${RS.map(x => `<div class="rn"><div class="v">${x.total}</div><div class="l">${NOM[x.seccion]}${x.seccion === "Homologaciones" && x.reasignaciones ? `<br><small>${x.reasignaciones} con cambio de F.E.</small>` : ""}</div></div>`).join("")}</div>
+      <div class="rn-kpis">${RS.map(x => `<div class="rn"><div class="v">${x.total}</div><div class="l">${NOM[x.seccion]}${x.seccion === "Homologaciones" && x.reasignaciones ? `<br><small>de las cuales ${x.reasignaciones} ${x.reasignaciones === 1 ? "es reasignación (cambia" : "son reasignaciones (cambian"} su F.E.)</small>` : ""}</div></div>`).join("")}</div>
       <table class="t"><thead><tr><th>Por Función Ejecutiva</th><th class="n">F.E. I</th><th class="n">F.E. II</th><th class="n">F.E. III</th><th class="n">F.E. IV</th>${hay0 ? `<th class="n">Sin nivel</th>` : ""}<th class="n">Total</th></tr></thead><tbody>
-      ${RS.map(x => `<tr><td>${NOM[x.seccion]}</td>${["I", "II", "III", "IV"].map(k => `<td class="n">${x[k] || "—"}</td>`).join("")}${hay0 ? `<td class="n">${x.sinNivel || "—"}</td>` : ""}<td class="n"><b>${x.total}</b></td></tr>`).join("")}
+      ${RS.map(x => `<tr><td>${NOM[x.seccion]}</td>${["I", "II", "III", "IV"].map(k => `<td class="n">${x[k] || "—"}</td>`).join("")}${hay0 ? `<td class="n">${x.sinNivel || "—"}</td>` : ""}<td class="n"><b>${x.total}</b></td></tr>`
+        + (x.seccion === "Homologaciones" && x.reasignaciones ? `<tr class="sub"><td style="padding-left:22px;font-style:italic">de las cuales, reasignaciones (cambian su F.E.)</td>${["I", "II", "III", "IV"].map(k => `<td class="n" style="font-style:italic">${x.re[k] || "—"}</td>`).join("")}${hay0 ? `<td class="n">${x.re.sinNivel || "—"}</td>` : ""}<td class="n"><i>${x.reasignaciones}</i></td></tr>` : "")).join("")}
       </tbody></table></div>`;
     const cor = s => /Exacto|Correcto/.test(s) ? `<span class="si">✓</span> ${esc(s)}` : `<span class="no">✗</span> ${esc(s)}`;
     $("#p-movimientos").innerHTML = resumen + `<h3 style="margin:18px 0 8px">Detalle de los renglones</h3><table class="t"><thead><tr><th>Sección</th><th>Unidad</th><th>Nivel</th><th>Movimiento</th><th>Situación anterior</th><th>Correlato en anexos</th></tr></thead><tbody>
@@ -2562,8 +2674,11 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
 
     // Resumen del NFE
     const wr2 = wb.addWorksheet("Resumen NFE");
-    encab(wr2, [["Movimiento", "s", 30], ["Total", "t", 10], ["F.E. I", "i1", 10], ["F.E. II", "i2", 10], ["F.E. III", "i3", 10], ["F.E. IV", "i4", 10], ["Sin nivel", "sn", 10], ["Con cambio de F.E.", "re", 18]]);
-    for (const x of R.resumenNFE || []) wr2.addRow({ s: { Derogaciones: "Se derogan", Incorporaciones: "Se incorporan", Homologaciones: "Se homologan o reasignan" }[x.seccion], t: x.total, i1: x.I, i2: x.II, i3: x.III, i4: x.IV, sn: x.sinNivel, re: x.seccion === "Homologaciones" ? x.reasignaciones : "" });
+    encab(wr2, [["Movimiento", "s", 44], ["Total", "t", 10], ["F.E. I", "i1", 10], ["F.E. II", "i2", 10], ["F.E. III", "i3", 10], ["F.E. IV", "i4", 10], ["Sin nivel", "sn", 10]]);
+    for (const x of R.resumenNFE || []) {
+      wr2.addRow({ s: { Derogaciones: "Se derogan", Incorporaciones: "Se incorporan", Homologaciones: "Se homologan" }[x.seccion], t: x.total, i1: x.I, i2: x.II, i3: x.III, i4: x.IV, sn: x.sinNivel });
+      if (x.seccion === "Homologaciones" && x.reasignaciones) wr2.addRow({ s: "   de las cuales, reasignaciones (cambian su F.E.)", t: x.reasignaciones, i1: x.re.I, i2: x.re.II, i3: x.re.III, i4: x.re.IV, sn: x.re.sinNivel });
+    }
     cuerpo(wr2);
     // Movimientos
     const wm = wb.addWorksheet("Movimientos NFE");
