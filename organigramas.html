@@ -70,6 +70,7 @@ tr.tot td{background:var(--secC);font-weight:700}
 iframe.bime{width:100%;height:calc(100vh - 150px);border:0;background:var(--fondo)}
 .ficha textarea{width:100%;min-height:160px;font-family:Consolas,monospace;font-size:13px}
 .leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--gris)}
+.n7030{margin-top:10px;padding:9px 14px;border-radius:10px;font-size:14px}.ok7{background:var(--verdeT);border:1px solid #bfe0cb}.no7{background:var(--ambarT);border:1px solid #f0d6a0}
 .fte{font-size:12px;color:var(--secT);background:var(--secC);border:1px solid #ead9b0;border-radius:999px;padding:3px 10px;font-weight:600}
 .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px}
 .lu{margin:6px 0 0 18px;padding:0;max-height:320px;overflow:auto}.lu li{margin:2px 0}details summary{cursor:pointer;color:var(--azul,#242C4F)}
@@ -81,7 +82,6 @@ iframe.bime{width:100%;height:calc(100vh - 150px);border:0;background:var(--fond
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="conteo" aria-selected="true">Conteo de unidades</button>
     <button role="tab" data-t="contraste">Contraste BIME</button>
-    <button role="tab" data-t="analisis">Análisis BIME (70/30)</button>
     <button role="tab" data-t="cortes" data-adm="1">Cortes BIME<span class="adm">Administrador</span></button>
   </nav>
 </header>
@@ -103,11 +103,6 @@ iframe.bime{width:100%;height:calc(100vh - 150px);border:0;background:var(--fond
   <div id="res" hidden></div>
 </section>
 <section id="v-contraste" hidden><iframe class="bime" id="fContraste" title="Contraste BIME"></iframe></section>
-<section id="v-analisis" hidden>
-  <div class="card"><h2>Análisis de la BIME</h2><p class="mut" style="margin:0 0 12px">Naturaleza de las unidades (columna AO) de cada jurisdicción y organismo: sustantivas frente a apoyo y control, en cantidades y porcentajes, con el criterio 70/30. También rango y jerarquía (BJ), escalafón (BF) y función ejecutiva (BM). Fuente: BIME.</p>
-  <div class="row"><input type="file" id="fbime2" accept=".xls,.xlsx" aria-label="Archivo de la BIME"><span id="amsg" class="mut sm"></span></div></div>
-  <div id="ares"></div>
-</section>
 <section id="v-cortes" hidden><iframe class="bime" id="fCortes" title="Cortes BIME"></iframe></section>
 </main>
 <script>
@@ -123,11 +118,10 @@ let FILE=null,BIME=null,BROWS=null,R=null,FICHA=null,ORG='',SUB='rango';
 
 /* ---------- pestañas principales ---------- */
 $$('#tabs button').forEach(b=>{if(b.dataset.adm&&!ADM)b.hidden=true;b.onclick=()=>tab(b.dataset.t)});
-function tab(t){if(t==='cortes'&&!ADM)t='conteo';$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['conteo','contraste','analisis','cortes'].forEach(k=>$('#v-'+k).hidden=k!==t);
- if(t==='analisis')vAnalisis();
+function tab(t){if(t==='cortes'&&!ADM)t='conteo';$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['conteo','contraste','cortes'].forEach(k=>$('#v-'+k).hidden=k!==t);
  if(t==='contraste'&&!$('#fContraste').src)$('#fContraste').src='verificador/index.html?embed=1#verif';
  if(t==='cortes'&&!$('#fCortes').src)$('#fCortes').src='verificador/index.html?embed=1#cortes';}
-if(/cortes/.test(location.hash)&&ADM)tab('cortes');else if(/contraste/.test(location.hash))tab('contraste');else if(/analisis/.test(location.hash))tab('analisis');
+if(/cortes/.test(location.hash)&&ADM)tab('cortes');else if(/contraste/.test(location.hash))tab('contraste');
 
 /* ---------- fichas por organismo (las edita el administrador) ---------- */
 const FICHAS_BASE={'INSTITUTO NACIONAL DE TECNOLOGIA AGROPECUARIA':{rangoPorDenominacion:{'Secretaría':'Dirección Nacional Asistente'},denominaciones:[],notas:'Toda unidad de extensión (Agencia, Área Extensión Rural, UDEF, UEyEA) es Agencia de Extensión Rural. La Unidad Demostrativa es Área. Las Gerencias de los Centros de Investigación van en el riel Gerencia Tipo A o B.'}};
@@ -168,6 +162,9 @@ async function contar(){
 }
 function filtrarBime(org){const k=claveOrg(org);const cand={};for(const r of BROWS){for(const c of [r.unidadsuperior,r.subjurisdiccion,r.jurisdiccion]){if(!c)continue;const ck=claveOrg(c);if(ck===k||(k.length>12&&(ck.includes(k)||k.includes(ck)))){cand[c]=(cand[c]||0)+1}}}
  const best=Object.entries(cand).sort((a,b)=>b[1]-a[1])[0];if(!best)return[];const nom=best[0];
+ const AC=r=>/ADMINISTRACION CENTRAL/.test(nz(r.tipoadministracion));
+ const acRows=BROWS.filter(r=>AC(r)&&!/^(MINISTERIO|PRESIDENCIA|VICEPRESIDENCIA|JEFATURA GABINETE DE MINISTROS|ORGANISMO)$/.test(nz(r.jerarquia))&&(r.subjurisdiccion===nom||(r.jurisdiccion===nom&&(!r.subjurisdiccion||r.subjurisdiccion===nom))));
+ if(acRows.length&&claveOrg(nom)===k)return acRows;
  return BROWS.filter(r=>(r.unidadsuperior===nom||(!r.unidadsuperior&&r.jurisdiccion===nom))&&nz(r.jerarquia)!=='ORGANISMO')}
 
 /* ---------- resultados ---------- */
@@ -182,10 +179,11 @@ function pintar(){
   <div class="kpis" style="margin-top:12px">${R.propuesta?`<div class="kpi"><b>${act}</b><span>Estructura actual</span></div><div class="kpi"><b>${prop}</b><span>Estructura propuesta</span></div>`:`<div class="kpi"><b>${us.length}</b><span>Unidades contadas</span></div>`}
   <div class="kpi ${R.cuadre?'ok':'err'}"><b>${R.cuadre?'Cuadra':'No cuadra'}</b><span>${R.cajas} cajas = ${us.length-us.filter(u=>u.solo_gris).length} unidades + ${R.repeticiones.length} repetidas + ${R.noCuentan.length} que no son unidades</span></div>
   <div class="kpi ${ne?'err':''}"><b>${ne} · ${na} · ${nn}</b><span>Errores · Alertas · Notas</span></div></div>
+  ${R.bimeAnalisis?n7030(R.bimeAnalisis):''}
   ${R.propuesta?`<div class="leyenda" style="margin-top:10px">${MOVS.concat(['Gris oscuro']).filter(m=>mov[m]).map(m=>`<span><i class="mv" style="background:${MOVC[m]}"></i>${C.MOV_NOMBRE[m]}: <b>${mov[m]}</b></span>`).join('')}</div>`:''}</div>`;
- h+=`<div class="sub-tabs" role="tablist">${[['rango','Por riel y rango'],['aut','Por autoridad'],['obs',`Observaciones (${av.length})`],['uni',`Unidades (${us.length})`]].concat(R.bimeAnalisis?[['nat','Naturaleza 70/30 (BIME)']]:[]).concat(R.cuadros&&R.cuadros.length?[['cuadro','Cuadro del PPT']]:[]).concat([['ficha','Ficha del organismo']]).map(([k,t])=>`<button data-s="${k}" aria-selected="${SUB===k}">${t}</button>`).join('')}</div><div id="sub"></div>`;
+ h+=`<div class="sub-tabs" role="tablist">${[['rango','Por riel y rango'],['aut','Por autoridad'],['obs',`Observaciones (${av.length})`],['uni',`Unidades (${us.length})`]].concat(R.cuadros&&R.cuadros.length?[['cuadro','Cuadro del PPT']]:[]).concat([['ficha','Ficha del organismo']]).map(([k,t])=>`<button data-s="${k}" aria-selected="${SUB===k}">${t}</button>`).join('')}</div><div id="sub"></div>`;
  res.innerHTML=h;res.querySelectorAll('.sub-tabs button').forEach(b=>b.onclick=()=>{SUB=b.dataset.s;pintar()});
- ({rango:vRango,aut:vAut,nat:vNat,obs:vObs,uni:vUni,cuadro:vCuadro,ficha:vFicha}[SUB]||vRango)($('#sub'));
+ ({rango:vRango,aut:vAut,obs:vObs,uni:vUni,cuadro:vCuadro,ficha:vFicha}[SUB]||vRango)($('#sub'));
 }
 function bloques(){const B={};for(const u of R.unidades){(B[u.nbloque]=B[u.nbloque]||[]).push(u)}return B}
 function nombreBloque(us){const r=[...new Set(us.map(u=>u.riel))].join(' ');if(/CENTRO/.test(nz(r))&&!/REGIONAL/.test(nz(r)))return 'Centros de Investigación';if(/REGIONAL/.test(nz(r)))return 'Centros Regionales';return ''}
@@ -207,6 +205,7 @@ function vRango(el){const B=bloques(),ks=Object.keys(B).sort((a,b)=>a-b);let h='
  el.innerHTML=h}
 const pc=(n,t)=>t?Math.round(n*1000/t)/10+'%':'—';
 const ordE=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]);
+function n7030(A){const t=A.sustantivas+A.apoyoControl;if(!t)return '';return `<div class="n7030 ${A.cumple?'ok7':'no7'}"><b>Naturaleza según la BIME (columna AO):</b> ${A.sustantivas} unidades sustantivas (${pc(A.sustantivas,t)}) y ${A.apoyoControl} de apoyo y control (${pc(A.apoyoControl,t)}). ${A.cumple?'Cumple el criterio 70/30.':'No alcanza el 70% de sustantivas.'} <span class="mut sm">No entran las autoridades superiores; sí la Unidad de Auditoría Interna.</span></div>`}
 function vAut(el){const P=C.porAutoridad(R),aut=P.modo==='autoridades';
  const rg=f=>ordE(f.porRango).map(([k,v])=>`${esc(k)} <b>${v}</b>`).join(' · ');
  let h=`<div class="card"><h3>${aut?'Unidades por autoridad superior':'Unidades por unidad de primer y segundo nivel'}</h3><p class="mut sm" style="margin-top:0">${aut?'Cuántas unidades tiene cada Secretaría, cada Subsecretaría y la Unidad Gabinete de Asesores.':'En los organismos se agrupa por las unidades de primer nivel y, debajo, las de segundo nivel que tienen dependientes.'} <b>Directas</b>: dependen sin intermediarios. <b>Total</b>: todas las que están debajo en la cadena de dependencia (las de una subsecretaría también suman en su secretaría).</p>
@@ -214,25 +213,6 @@ function vAut(el){const P=C.porAutoridad(R),aut=P.modo==='autoridades';
  ${P.directasOrganismo.length?`<tr class="tot"><td>Dependen directamente de ${esc(R.organismo||'el ministerio u organismo')}</td><td></td><td></td><td class="n">${P.directasOrganismo.length}</td><td class="n">${P.directasOrganismo.length}</td><td class="sm"><details><summary>${ordE(cuenta(P.directasOrganismo,u=>u.rango)).map(([k,v])=>esc(k)+' <b>'+v+'</b>').join(' · ')}</summary><ol class="lu">${P.directasOrganismo.map(u=>`<li>${esc(u.t)} <span class="mut">· ${esc(u.rango)}</span></li>`).join('')}</ol></details></td></tr>`:''}</tbody></table></div>
  <p class="mut sm" style="margin:8px 0 0">Fuente: organigrama leído por NEXO (líneas de dependencia del PowerPoint). Si una unidad aparece sin superior, revisá que la caja esté unida a su línea.</p></div>`;
  el.innerHTML=h}
-function natHtml(A,titulo){const t=A.sustantivas+A.apoyoControl;
- const tb=(tit,o,col,nota)=>{const e=ordE(o),tt=e.reduce((a,[,v])=>a+v,0);return e.length?`<div class="card"><h3>${tit}</h3>${nota?`<p class="mut sm" style="margin-top:0">${nota}</p>`:''}<div class="tw"><table><thead><tr><th>${col}</th><th class="n">Unidades</th><th class="n">%</th></tr></thead><tbody>${e.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v}</td><td class="n">${pc(v,tt)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${tt}</td><td></td></tr></tbody></table></div></div>`:''};
- return `<div class="card"><h3>${esc(titulo)}</h3><div class="kpis"><div class="kpi ${A.cumple?'ok':'err'}"><b>${pc(A.sustantivas,t)}</b><span>Sustantivas (${A.sustantivas})</span></div><div class="kpi"><b>${pc(A.apoyoControl,t)}</b><span>Apoyo + Control (${A.apoyoControl})</span></div><div class="kpi"><b>${A.apoyo}</b><span>Apoyo</span></div><div class="kpi"><b>${A.control}</b><span>Control</span></div><div class="kpi ${A.cumple?'ok':'err'}"><b>${A.cumple?'Cumple':'No cumple'}</b><span>Criterio 70/30</span></div></div>
- <p class="mut sm" style="margin:10px 0 0">Criterio: las estructuras no deben superar el 30% de unidades de apoyo y control. Fuente: BIME, columna AO (naturaleza). Como en el contraste BIME, las autoridades superiores (${A.autoridades||0}) se cuentan aparte y no se cuenta la fila del organismo.</p></div>
- <div class="cols2">${tb('Rango y jerarquía (BJ)',A.porRyj,'Rango y jerarquía','Columna que se usa para el conteo por rango.')}${tb('Escalafón (BF)',A.porEsc,'Escalafón','SINEP lleva función ejecutiva; Autoridad Superior del PEN y Cargo Fuera de Nivel no.')}</div>${tb('Función ejecutiva (BM)',A.porFE,'F.E.','Solo para el escalafón SINEP; «sin F.E.» marca unidades SINEP sin función ejecutiva cargada.')}`}
-function vNat(el){el.innerHTML=natHtml(R.bimeAnalisis,'Naturaleza de las unidades de '+(R.organismo||'la estructura')+' según la BIME')}
-/* ---------- análisis de toda la BIME ---------- */
-let AJ=null,AQ='',ASEL=null;
-$('#fbime2').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#amsg').textContent='Leyendo la BIME…';try{BIME=f;BROWS=await leerBime(f);guardarArch();AJ=null;$('#amsg').textContent=`BIME cargada: ${BROWS.length.toLocaleString('es-AR')} filas.`;vAnalisis()}catch(x){$('#amsg').textContent='No se pudo leer la BIME: '+x.message}};
-function vAnalisis(){const el=$('#ares');if(!BROWS){el.innerHTML='<div class="card mut">Cargá la BIME (el mismo Excel que se usa para el contraste). Si ya la cargaste en «Conteo de unidades», se usa esa.</div>';return}
- if(BIME&&!$('#amsg').textContent)$('#amsg').textContent='BIME: '+BIME.name;
- AJ=AJ||C.bimePorJurisdiccion(BROWS);const L=AJ.filter(j=>!AQ||nz(j.nombre+' '+j.jurisdiccion+' '+j.tipo).includes(nz(AQ)));
- const no=AJ.filter(j=>j.cumple===false).length;
- el.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Criterio 70/30 por jurisdicción y organismo</h3><div class="row"><button onclick="NXO.wordBime()">Informe Word</button><button onclick="NXO.excelBime()">Excel</button></div></div>
- <p class="mut sm">${AJ.length} jurisdicciones y organismos · ${no} no alcanzan el 70% de unidades sustantivas. Administración Central: por jurisdicción (o subjurisdicción); el resto, por organismo. Hacé clic en una fila para ver el detalle.</p>
- <input id="aq" placeholder="Buscar jurisdicción u organismo" value="${esc(AQ)}" style="width:100%;margin:6px 0 10px"><div class="tw"><table><thead><tr><th>Jurisdicción</th><th>Organismo / estructura</th><th>Tipo</th><th class="n">Unidades</th><th class="n">Autoridades</th><th class="n">Sustantivas</th><th class="n">Apoyo + Control</th><th class="n">% sustantivas</th><th>70/30</th></tr></thead><tbody>${L.map((j,i)=>`<tr data-i="${AJ.indexOf(j)}" style="cursor:pointer"><td class="sm">${esc(j.jurisdiccion)}</td><td>${esc(j.nombre)}</td><td class="sm mut">${esc(j.tipo)}</td><td class="n">${j.filas}</td><td class="n">${j.autoridades}</td><td class="n">${j.sustantivas}</td><td class="n">${j.apoyoControl}</td><td class="n">${j.pctSust}%</td><td>${j.cumple==null?'—':j.cumple?'<span class="ok">Cumple</span>':'<span class="err">No cumple</span>'}</td></tr>`).join('')}</tbody></table></div></div><div id="adet"></div>`;
- const q=el.querySelector('#aq');q.oninput=()=>{AQ=q.value;clearTimeout(vAnalisis.t);vAnalisis.t=setTimeout(()=>{vAnalisis();const j=$('#aq');j.focus();j.setSelectionRange(j.value.length,j.value.length)},250)};
- el.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{ASEL=AJ[+tr.dataset.i];$('#adet').innerHTML=natHtml(ASEL,ASEL.nombre+' · '+ASEL.jurisdiccion);$('#adet').scrollIntoView({behavior:'smooth',block:'start'})});
- if(ASEL)$('#adet').innerHTML=natHtml(ASEL,ASEL.nombre+' · '+ASEL.jurisdiccion)}
 function vObs(el){const T=['Error','Alerta','Nota'];let f=vObs.f||'';
  const L=R.avisos.filter(a=>!f||a.tipo===f).sort((a,b)=>(T.indexOf(a.tipo)-T.indexOf(b.tipo))||((+a.sl||0)-(+b.sl||0)));
  el.innerHTML=`<div class="card"><div class="row" style="margin-bottom:10px">${[''].concat(T).map(t=>`<button data-f="${t}" ${f===t?'class="p"':''}>${t||'Todas'} (${t?R.avisos.filter(a=>a.tipo===t).length:R.avisos.length})</button>`).join('')}</div>
@@ -265,20 +245,8 @@ function filasRango(){const out=[];const B=bloques();for(const k of Object.keys(
    out.push([k==0?'—':k,r||'(sin riel)',g,a.length].concat(R.propuesta?[a.filter(u=>ACTUAL.includes(u.mov)).length,a.filter(u=>PROP.includes(u.mov)).length,m.Rojo||0,m.Verde||0,m.Amarillo||0,m.Naranja||0,m.Rosa||0,(m.Otro||0)+(m['Gris oscuro']||0)]:[]).concat(R.adm?[[...new Set(a.map(u=>u.fe).filter(Boolean))].join(', ')]:[]))}}}return out}
 function colsRango(){return ['Bloque','Riel','Rango','Unidades'].concat(R.propuesta?['Actual','Propuesta','Deroga','Homologa','Incorpora','Reasigna','A evaluar','No estándar']:[]).concat(R.adm?['F.E.']:[])}
 function entrada(){return C.informe(R)}
-function entradaBime(){const J=AJ||C.bimePorJurisdiccion(BROWS);const no=J.filter(j=>j.cumple===false);
- return {tool:'org',titulo:'Análisis de la BIME · criterio 70/30',archivos:BIME?[BIME.name]:[],fuente:'BIME'+(BIME?' ('+BIME.name+')':'')+' (solo BIME)',t:new Date().toISOString(),
-  kpis:[['Jurisdicciones y organismos',J.length],['No cumplen 70/30',no.length],['Filas de la BIME',BROWS.length]],
-  secciones:[{titulo:'Cómo se calculó',texto:'Naturaleza de cada unidad según la columna AO de la BIME. Sustantivas frente a apoyo + control; el criterio indica que no deben superar el 30% de apoyo y control. Administración Central se agrupa por jurisdicción (o subjurisdicción); los organismos descentralizados, desconcentrados, entes y empresas, por organismo. Las autoridades superiores (Ministerio, Secretarías, Subsecretarías) se cuentan aparte y no se cuenta la fila del organismo o de la empresa.'},
-   {titulo:'Criterio 70/30 por jurisdicción y organismo',cols:['Jurisdicción','Organismo / estructura','Tipo','Unidades','Autoridades','Sustantivas','Apoyo + Control','% sustantivas','70/30'],filas:J.map(j=>[j.jurisdiccion,j.nombre,j.tipo,j.filas,j.autoridades,j.sustantivas,j.apoyoControl,j.pctSust+'%',j.cumple==null?'—':j.cumple?'Cumple':'No cumple'])}]}}
 window.NXO={
  word(){NX.informe.emitir(entrada())},
- wordBime(){const E=entradaBime();NX.informe.emitir(E);NX.hist.add(Object.assign({},E,{titulo:E.titulo,clave:'bime7030|'+(BIME?BIME.name:''),resumen:E.kpis.map(k=>k[0]+': '+k[1]).join(' · ')}))},
- async excelBime(){const J=AJ||C.bimePorJurisdiccion(BROWS),wb=new ExcelJS.Workbook(),w=wb.addWorksheet('70-30');w.views=[{state:'frozen',ySplit:1,showGridLines:false}];
-  w.addRow(['Jurisdicción','Organismo / estructura','Tipo de administración','Unidades','Sustantivas','Apoyo','Control','Apoyo + Control','% sustantivas','Criterio 70/30']);J.forEach(j=>w.addRow([j.jurisdiccion,j.nombre,j.tipo,j.filas,j.sustantivas,j.apoyo,j.control,j.apoyoControl,j.pctSust/100,j.cumple==null?'':j.cumple?'Cumple':'No cumple']));
-  w.getColumn(9).numFmt='0.0%';[34,56,34,10,11,9,9,13,12,12].forEach((a,i)=>w.getColumn(i+1).width=a);w.getRow(1).eachCell(c=>{c.font={name:'Lora',bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF242C4F'}};c.alignment={wrapText:true,vertical:'middle'}});w.autoFilter={from:'A1',to:{row:1,column:10}};
-  const d=wb.addWorksheet('Detalle');d.addRow(['Jurisdicción','Organismo / estructura','Dato','Valor','Unidades']);J.forEach(j=>{for(const [lab,o] of [['Rango y jerarquía (BJ)',j.porRyj],['Escalafón (BF)',j.porEsc],['Función ejecutiva (BM)',j.porFE]])ordE(o).forEach(([k,v])=>d.addRow([j.jurisdiccion,j.nombre,lab,k,v]))});[34,56,24,40,10].forEach((a,i)=>d.getColumn(i+1).width=a);d.getRow(1).font={bold:true};d.autoFilter={from:'A1',to:{row:1,column:5}};
-  const n=wb.addWorksheet('Fuente');n.addRow(['Fuente de los datos','BIME'+(BIME?' ('+BIME.name+')':'')+' · columnas W, Y, AA, AC, AI, AK, AO, BF, BJ, BM']);n.getColumn(1).width=22;n.getColumn(2).width=90;
-  NX.guardar(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Análisis BIME 70-30 - ${NX.fechaArch()}.xlsx`)},
  nuevo(){R=null;FILE=null;BIME=null;BROWS=null;$('#res').hidden=true;$('#chipPpt').hidden=true;$('#btnContar').disabled=true;$('#fppt').value='';$('#fbime').value='';NX.archivos.borrar('org');window.scrollTo(0,0)},
  async excel(){const wb=new ExcelJS.Workbook(),AZ='FF242C4F',AM='FFE8BC63',F={name:'Lora',size:11};
   const hoja=(nom,cols,filas,anch)=>{const w=wb.addWorksheet(nom);w.views=[{state:'frozen',ySplit:1,showGridLines:false}];w.addRow(cols);filas.forEach(f=>w.addRow(f));

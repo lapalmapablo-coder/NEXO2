@@ -400,6 +400,12 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
   }
 
   // ---------- render de un análisis ----------
+  /* naturaleza de la estructura según la BIME: sin autoridades superiores, con la UAI */
+  function n7030(r) {
+    const c = r.counts, cl = c.porClase || {}, s1 = cl['Sustantiva'] || 0, ac = (cl['Apoyo'] || 0) + (cl['Control'] || 0), t = s1 + ac; if (!t) return '';
+    const p = Math.round(s1 * 1000 / t) / 10, ok = s1 / t >= 0.7;
+    return '<div style="margin:10px 0 4px;padding:10px 14px;border-radius:10px;background:' + (ok ? '#eef7f1' : '#fff5e3') + ';border:1px solid ' + (ok ? '#bfe0cb' : '#f0d6a0') + '"><b>Naturaleza (BIME, columna AO):</b> ' + s1 + ' unidades sustantivas (' + p + '%) y ' + ac + ' de apoyo y control (' + (Math.round((100 - p) * 10) / 10) + '%). ' + (ok ? 'Cumple el criterio 70/30.' : 'No alcanza el 70% de sustantivas.') + ' <span class="sub">No entran las autoridades superiores; sí la Unidad de Auditoría Interna.</span></div>';
+  }
   function renderGroup(g) {
     const r = g.res, sm = r.summary, el = document.createElement('section');
     el.className = 'group'; el.id = g.id;
@@ -421,7 +427,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
         kpi('crit', sm.faltantes, 'En la BIME y no en el PPT', 'falt') +
         kpi('note', sm.rango, 'Banda de rango distinta a la BIME', 'obs') +
         kpi('warn', sm.normasNoCitadas, 'Normas vigentes no citadas en el PPT', 'normas') +
-      '</div>' +
+      '</div>' + n7030(r) +
       '<div class="tabs" role="tablist">' +
         tab('obs', 'Observaciones', issues.length, true) + tab('falt', 'Faltantes', r.missing.length) + tab('todas', 'Todas las unidades', r.rows.length) +
         tab('normas', 'Normas') + tab('cant', 'Cantidades') + tab('diap', 'Diapositivas') +
@@ -615,7 +621,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
     const VC = self.VER_CRIT || {}, off = Object.keys(VC.off || {});
     return { tool: 'ver', titulo: 'Verificación contra la BIME · ' + root, organismo: root, archivos: g.ppts.map(p => p.name).concat(S.bimeName ? ['BIME: ' + S.bimeName] : []),
       clave: 'ver|' + g.ppts.map(p => p.name).join('|') + '|' + (r.root ? r.root.id : '') + '|' + S.bimeName,
-      kpis: [['Correctas', sm.ok], ['Dependencia', sm.dependencia], ['Denominación', sm.denominacion], ['En PPT y no en BIME', sm.sobrantes], ['En BIME y no en PPT', sm.faltantes], ['Rango gráfico', sm.rango], ['Normas no citadas', sm.normasNoCitadas]],
+      kpis: [['% sustantivas (BIME)', (function () { const cl = r.counts.porClase || {}, s1 = cl['Sustantiva'] || 0, t = s1 + (cl['Apoyo'] || 0) + (cl['Control'] || 0); return t ? Math.round(s1 * 1000 / t) / 10 + '%' : '—'; })()], ['Correctas', sm.ok], ['Dependencia', sm.dependencia], ['Denominación', sm.denominacion], ['En PPT y no en BIME', sm.sobrantes], ['En BIME y no en PPT', sm.faltantes], ['Rango gráfico', sm.rango], ['Normas no citadas', sm.normasNoCitadas]],
       fuente: 'Organigrama en PowerPoint (lectura de NEXO) y BIME' + (S.bimeName ? ' (' + S.bimeName + ')' : ''),
       secciones: [(function () { const c = r.counts, cl = c.porClase, s1 = cl['Sustantiva'] || 0, ac = (cl['Apoyo'] || 0) + (cl['Control'] || 0), t = c.unidades || 1, o = x => Object.entries(x || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · ');
         return { titulo: 'Naturaleza de las unidades (criterio 70/30) · fuente: BIME', cols: ['Concepto', 'Unidades', '%'], filas: [['Sustantivas', s1, Math.round(s1 * 100 / t) + '%'], ['Apoyo + Control', ac, Math.round(ac * 100 / t) + '%'], ['Apoyo', cl['Apoyo'] || 0, Math.round((cl['Apoyo'] || 0) * 100 / t) + '%'], ['Control', cl['Control'] || 0, Math.round((cl['Control'] || 0) * 100 / t) + '%'], ['Total (ADP + UAI)', c.unidades, '100%']],

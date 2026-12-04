@@ -252,10 +252,10 @@ const SEC_TINTE={nexo:'#EAF6F7',cc:'#EBF1F8',org:'#F8F3E6'};
 const PORTADA={
  nexo:{t:'ANEXOS II Y IV',c:'var(--rev)',d:'Ingresaste al espacio de trabajo compartido para el análisis, revisión y corrección de los Anexos II y IV, con posibilidad de utilizar herramientas de inteligencia artificial como asistencia al proceso.',
   l:['Cargar los anexos desde Word o PDF','Revisar cada unidad con los criterios de redacción de la Dirección','Aceptar, rechazar o comentar cada cambio propuesto']},
- cc:{t:'CONTROL CRUZADO',c:'var(--cc)',d:'Ingresaste a la herramienta que cruza los Anexos I a V, el Nomenclador de Funciones Ejecutivas y los organigramas de una estructura, para detectar diferencias de forma antes del decreto: denominaciones, dependencias, funciones ejecutivas, acentuación y tipeo.',
+ cc:{t:'CONTROL CRUZADO',c:'var(--cc)',d:'Ingresaste a la herramienta que detecta inconsistencias entre los Anexos I a V. Te ayuda a encontrar las diferencias de forma: denominaciones, dependencias, funciones ejecutivas, acentuación, ortografía, etc.',
   l:['Comparar denominaciones y dependencias entre todos los anexos','Corregir los anexos con tu autorización, respetando su formato','Resumen del NFE: derogaciones, incorporaciones y homologaciones']},
- org:{t:'CONTEO',c:'var(--ver)',d:'Ingresaste a la herramienta de conteo de unidades organizativas de ministerios, secretarías de la Presidencia y organismos, para estructuras vigentes y propuestas, con la posibilidad de contrastar el resultado con la BIME.',
-  l:['Contar las unidades por riel, por rango y por autoridad superior','Contrastar el organigrama con la BIME','Analizar la naturaleza de las unidades (criterio 70/30)']}};
+ org:{t:'CONTEO',c:'var(--ver)',d:'Ingresaste a la herramienta que te ayuda a contar las unidades organizativas de los organigramas, tanto de estructuras vigentes como de organigramas comentados con propuestas de cambio, y a verificar las líneas de base contra la BIME.',
+  l:['Contar las unidades por riel, por rango y por autoridad superior','Leer los colores de un organigrama comentado: deroga, homologa, incorpora y reasigna','Contrastar el organigrama con la BIME y ver la naturaleza de sus unidades (criterio 70/30)']}};
 const SECS=[
  {k:'inicio',t:'Inicio',g:'',ok:()=>true,ic:IC.inicio},
  {k:'nexo',t:'ANEXOS II Y IV',g:'Herramientas',ok:()=>can('nexo'),c:'var(--rev)',sec:1},
@@ -270,7 +270,7 @@ function drawNav(){let g=null,h='';const cur=VIEW.split('-')[0];SECS.filter(s=>s
 let SUB=null;
 async function go(k,sub){if(!allowed(k))k='inicio';VIEW=k;SUB=sub||null;try{history.replaceState(null,'',k==='inicio'?location.pathname:'#'+k)}catch(e){}$('#nav').classList.remove('open');drawNav();const m=$('#main');m.className='';
  const TOOL={nexo:['nexo.html','Anexos II y IV'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','Conteo']},P=$('#pages'),T=$('#tools');
- if(TOOL[k]&&!sub&&!T.querySelector(`iframe[data-k="${k}"]`)&&!sessionStorage.getItem('nx_portada_'+k)){T.hidden=true;P.hidden=false;P.innerHTML=portada(k);m.scrollTop=0;return}
+ if(TOOL[k]&&!sub&&!T.querySelector(`iframe[data-k="${k}"]`)&&!PVISTA.has(k)){T.hidden=true;P.hidden=false;P.innerHTML=portada(k);m.scrollTop=0;return}
  if(TOOL[k]){/* las secciones quedan abiertas mientras se navega: no se pierde lo cargado */
   m.className='tool';P.hidden=true;T.hidden=false;const src=TOOL[k][0]+(k==='nexo'&&sub==='cri'?'#cri':'');let f=T.querySelector(`iframe[data-k="${k}"]`);
   if(f&&f.dataset.src!==src){f.remove();f=null}
@@ -285,8 +285,9 @@ function tenir(f,k){try{const d=f.contentDocument;if(!d)return;d.documentElement
 /* portada de cada sección: nombre, qué se puede hacer y «Comenzar» (una vez por sesión) */
 function portada(k){const P=PORTADA[k];return `<div class="portada" style="--c:${P.c};--t:${SEC_TINTE[k]}"><div class="pcard"><span class="pbdg">${SI[k]}</span><span class="k">NEXO · Herramienta</span><h2>${P.t}</h2><p class="pj">${P.d}</p><ul>${P.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
  <button class="p pgo" onclick="comenzar('${k}')">Comenzar</button><p class="pnota">Lo que cargues queda guardado en este navegador y en esta computadora: por ahora no se puede retomar el trabajo desde otra PC. Lo que guardes en el historial sí queda registrado para recuperarlo después en esta misma computadora.</p></div></div>`}
-window.comenzar=k=>{try{sessionStorage.setItem('nx_portada_'+k,'1')}catch(e){}go(k)};
-const cerrarSec=k=>{const f=$('#tools').querySelector(`iframe[data-k="${k}"]`);if(f)f.remove()};
+const PVISTA=new Set();/* la portada se muestra cada vez que se entra a una herramienta que no está abierta */
+window.comenzar=k=>{PVISTA.add(k);go(k)};
+const cerrarSec=k=>{PVISTA.delete(k);const f=$('#tools').querySelector(`iframe[data-k="${k}"]`);if(f)f.remove()};
 window.go=go;
 
 /* ---------- inicio ---------- */
@@ -314,7 +315,7 @@ async function hist(){if(SUB)return histDet(SUB);const L=(await visibles()).filt
 window.HF=HF;
 window.hiRe=async()=>{const p=document.activeElement&&document.activeElement.id,pos=p==='hq'?$('#hq').selectionStart:null;$('#pages').innerHTML=await hist();if(p){const e=$('#'+p);if(e){e.focus();if(pos!=null)try{e.setSelectionRange(pos,pos)}catch(x){}}}};
 window.hiVer=id=>go('hist',id);
-window.hiAbrir=async id=>{const e=await NX.hist.get(id);NX.pedirAbrir(id);const k=e&&e.tool==='org'?'org':'cc';try{sessionStorage.setItem('nx_portada_'+k,'1')}catch(x){}go(k)};
+window.hiAbrir=async id=>{const e=await NX.hist.get(id);NX.pedirAbrir(id);const k=e&&e.tool==='org'?'org':'cc';PVISTA.add(k);go(k)};
 const cargarConteo=()=>window.NXConteo?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='conteo-org.js';sc.onload=res;sc.onerror=()=>rej(new Error('No se pudo cargar el motor de conteo'));document.head.appendChild(sc)});
 window.hiInf=async id=>{const e=await NX.hist.get(id);if(!e)return;if(e.tool==='org'&&e.datos){try{await cargarConteo();const E=NXConteo.informe(e.datos);NX.informe.emitir(Object.assign({},e,{kpis:E.kpis,secciones:E.secciones}));return}catch(x){console.warn(x)}}NX.informe.emitir(e)};
 window.hiDel=async(id,b)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Eliminar'}},5000);return}const e=await NX.hist.get(id);await NX.hist.del(id);log('Eliminó un registro del historial',e?e.titulo:'');if(VIEW==='hist'&&!SUB)hiRe();else go(VIEW==='hist'?'hist':VIEW)};
