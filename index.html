@@ -142,6 +142,21 @@ td input[type=checkbox]{width:18px;height:18px}
 .inf th{background:var(--infA);color:#fff;font-size:13px}
 .inf tr:nth-child(even) td{background:#FBF5E8}
 .inf pre{white-space:pre-wrap;font-family:Lora,Georgia,serif;font-size:15px;margin:0}
+/* secciones: insignia con ícono y color propio */
+nav button.secb span:last-child{letter-spacing:.06em;font-size:13.5px;font-weight:600}
+nav .bdg{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--c);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 40%,transparent)}
+nav .bdg svg{width:17px;height:17px}
+nav button.secb.on{background:color-mix(in srgb,var(--c) 12%,#fff)}
+.pj{text-align:justify;hyphens:auto}
+.portada{min-height:calc(100vh - 60px);background:var(--t);display:grid;place-items:center;padding:clamp(18px,4vw,48px)}
+.pcard{background:#fff;border:1px solid var(--linea);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 10px 40px rgba(22,50,79,.10);padding:clamp(24px,4vw,48px);max-width:760px;width:100%}
+.pcard .pbdg{width:64px;height:64px;border-radius:18px;background:var(--c);color:#fff;display:grid;place-items:center;margin-bottom:14px}.pcard .pbdg svg{width:34px;height:34px}
+.pcard .k{font-size:12px;letter-spacing:.16em;color:var(--gris);font-weight:600;text-transform:uppercase}
+.pcard h2{font-size:clamp(30px,4.5vw,46px);letter-spacing:.06em;color:var(--azul);margin:4px 0 14px;line-height:1.05}
+.pcard .pj{font-size:17px;line-height:1.6;margin:0 0 14px;color:var(--texto)}
+.pcard ul{margin:0 0 22px;padding-left:20px;color:var(--texto)}.pcard li{margin:3px 0}
+.pgo{min-height:48px;padding:10px 34px;font-size:17px;background:var(--c);border-color:var(--c)}.pgo:hover{filter:brightness(.92);background:var(--c);border-color:var(--c)}
+.pnota{font-size:13px;color:var(--gris);margin:18px 0 0;border-top:1px dashed var(--linea);padding-top:12px}
 #menuBtn{display:none}
 @media(max-width:860px){
  #app{grid-template-columns:1fr}
@@ -176,7 +191,7 @@ td input[type=checkbox]{width:18px;height:18px}
   <header>
     <button id="menuBtn" aria-label="Abrir menú" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
     <img class="logo" src="logo-nexo.png" alt="NEXO">
-    <div class="nm"><b>NEXO</b><span>Sistema DNDO · Inteligencia para el diseño organizacional</span></div>
+    <div class="nm"><b>NEXO</b><span>Sistema DNDO · Asistencia para el Diseño Organizacional</span></div>
     <div class="who"><div class="av" id="av"></div><div class="nmu"><div id="whoN" style="font-weight:600"></div><span class="rol" id="whoR"></span></div><button onclick="logout()">Salir</button></div>
   </header>
   <nav id="nav"></nav>
@@ -189,7 +204,7 @@ td input[type=checkbox]{width:18px;height:18px}
 const $=s=>document.querySelector(s),esc=NX.esc,ls=NX.ls;
 const K={u:'dndo_sis_usuarios',s:'dndo_sis_sesion',l:'dndo_sis_registro'};
 async function hash(t){t='dndo-sis|'+t;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return 'f'+(h>>>0).toString(16)}}
-const MODS={nexo:'Revisión',cc:'Control Cruzado',org:'Organigramas'};
+const MODS={nexo:'Anexos II y IV',cc:'Control Cruzado',org:'Conteo'};
 const ROLES={admin:'Administrador',analista:'Analista DNDO',jurisdiccion:'Jurisdicción'};
 const MIN0='MINISTERIO DE DESREGULACIÓN Y TRANSFORMACIÓN DEL ESTADO';
 async function seed(){let U=ls.get(K.u,null)||[];const t=new Date().toISOString();
@@ -228,72 +243,86 @@ const IC={
  usr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>',
  cri:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2.2"/><circle cx="14" cy="18" r="2.2"/></svg>',
  reg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>'};
+/* cada sección: nombre en mayúscula sostenida, ícono propio y color de identificación (paleta NEXO) */
+const SI={
+ nexo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13l2 2 4-4"/></svg>',
+ cc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 9h4M10 15h4"/></svg>',
+ org:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>'};
+const SEC_TINTE={nexo:'#EAF6F7',cc:'#EBF1F8',org:'#F8F3E6'};
+const PORTADA={
+ nexo:{t:'ANEXOS II Y IV',c:'var(--rev)',d:'Ingresaste al espacio de trabajo compartido para el análisis, revisión y corrección de los Anexos II y IV, con posibilidad de utilizar herramientas de inteligencia artificial como asistencia al proceso.',
+  l:['Cargar los anexos desde Word o PDF','Revisar cada unidad con los criterios de redacción de la Dirección','Aceptar, rechazar o comentar cada cambio propuesto']},
+ cc:{t:'CONTROL CRUZADO',c:'var(--cc)',d:'Ingresaste a la herramienta que cruza los Anexos I a V, el Nomenclador de Funciones Ejecutivas y los organigramas de una estructura, para detectar diferencias de forma antes del decreto: denominaciones, dependencias, funciones ejecutivas, acentuación y tipeo.',
+  l:['Comparar denominaciones y dependencias entre todos los anexos','Corregir los anexos con tu autorización, respetando su formato','Resumen del NFE: derogaciones, incorporaciones y homologaciones']},
+ org:{t:'CONTEO',c:'var(--ver)',d:'Ingresaste a la herramienta de conteo de unidades organizativas de ministerios, secretarías de la Presidencia y organismos, para estructuras vigentes y propuestas, con la posibilidad de contrastar el resultado con la BIME.',
+  l:['Contar las unidades por riel, por rango y por autoridad superior','Contrastar el organigrama con la BIME','Analizar la naturaleza de las unidades (criterio 70/30)']}};
 const SECS=[
  {k:'inicio',t:'Inicio',g:'',ok:()=>true,ic:IC.inicio},
- {k:'nexo',t:'Revisión',g:'Secciones',ok:()=>can('nexo'),c:'var(--rev)'},
- {k:'cc',t:'Control Cruzado',g:'Secciones',ok:()=>can('cc'),c:'var(--cc)'},
- {k:'org',t:'Organigramas',g:'Secciones',ok:()=>can('org'),c:'var(--ver)'},
+ {k:'nexo',t:'ANEXOS II Y IV',g:'Herramientas',ok:()=>can('nexo'),c:'var(--rev)',sec:1},
+ {k:'cc',t:'CONTROL CRUZADO',g:'Herramientas',ok:()=>can('cc'),c:'var(--cc)',sec:1},
+ {k:'org',t:'CONTEO',g:'Herramientas',ok:()=>can('org'),c:'var(--ver)',sec:1},
  {k:'hist',t:'Historial',g:'Registros',ok:()=>!isJur(),ic:IC.hist},
  {k:'cri',t:'Criterios',g:'Administración',ok:isAdm,ic:IC.cri},
  {k:'usr',t:'Usuarios',g:'Administración',ok:isAdm,ic:IC.usr},
  {k:'reg',t:'Auditoría',g:'Administración',ok:isAdm,ic:IC.reg}];
 const allowed=k=>{const b=k.split('-')[0];const s=SECS.find(x=>x.k===b);return !!(s&&s.ok())};
-function drawNav(){let g=null,h='';const cur=VIEW.split('-')[0];SECS.filter(s=>s.ok()).forEach(s=>{if(s.g!==g){g=s.g;if(g)h+=`<div class="gr">${esc(g)}</div>`}h+=`<button class="${cur===s.k?'on':''}" style="${s.c?'--c:'+s.c:''}" onclick="go('${s.k}')">${s.ic||'<span class="pt"></span>'}<span>${esc(s.t)}</span>${s.lk?'<span class="lk" title="Solo administrador">🔒</span>':''}</button>`});$('#nav').innerHTML=h}
+function drawNav(){let g=null,h='';const cur=VIEW.split('-')[0];SECS.filter(s=>s.ok()).forEach(s=>{if(s.g!==g){g=s.g;if(g)h+=`<div class="gr">${esc(g)}</div>`}h+=`<button class="${cur===s.k?'on':''}${s.sec?' secb':''}" style="${s.c?'--c:'+s.c:''}" onclick="go('${s.k}')">${s.sec?`<span class="bdg">${SI[s.k]}</span>`:(s.ic||'<span class="pt"></span>')}<span>${esc(s.t)}</span>${s.lk?'<span class="lk" title="Solo administrador">🔒</span>':''}</button>`});$('#nav').innerHTML=h}
 let SUB=null;
 async function go(k,sub){if(!allowed(k))k='inicio';VIEW=k;SUB=sub||null;try{history.replaceState(null,'',k==='inicio'?location.pathname:'#'+k)}catch(e){}$('#nav').classList.remove('open');drawNav();const m=$('#main');m.className='';
- const TOOL={nexo:['nexo.html','Revisión'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','Organigramas']},P=$('#pages'),T=$('#tools');
+ const TOOL={nexo:['nexo.html','Anexos II y IV'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','Conteo']},P=$('#pages'),T=$('#tools');
+ if(TOOL[k]&&!sub&&!T.querySelector(`iframe[data-k="${k}"]`)&&!sessionStorage.getItem('nx_portada_'+k)){T.hidden=true;P.hidden=false;P.innerHTML=portada(k);m.scrollTop=0;return}
  if(TOOL[k]){/* las secciones quedan abiertas mientras se navega: no se pierde lo cargado */
   m.className='tool';P.hidden=true;T.hidden=false;const src=TOOL[k][0]+(k==='nexo'&&sub==='cri'?'#cri':'');let f=T.querySelector(`iframe[data-k="${k}"]`);
   if(f&&f.dataset.src!==src){f.remove();f=null}
-  if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.src=src;f.title=TOOL[k][1];f.src=src;T.appendChild(f);log('Abrió '+TOOL[k][1])}
+  if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.src=src;f.title=TOOL[k][1];f.addEventListener('load',()=>tenir(f,k));f.src=src;T.appendChild(f);log('Abrió '+TOOL[k][1])}
   else{try{f.contentWindow.__nxRevisarPedido&&f.contentWindow.__nxRevisarPedido()}catch(e){}}
   T.querySelectorAll('iframe').forEach(x=>x.hidden=x!==f);return}
  T.hidden=true;P.hidden=false;P.innerHTML='<div class="pg"><p class="mut">Cargando…</p></div>';
  P.innerHTML=await ({inicio,hist,cri,usr,reg})[k]();m.scrollTop=0;if(k==='cri')criBind()}
 /* al cambiar criterios o datos, la sección se vuelve a abrir la próxima vez (los archivos cargados se recuperan) */
+/* matiz de fondo propio de cada sección, para distinguirlas */
+function tenir(f,k){try{const d=f.contentDocument;if(!d)return;d.documentElement.style.setProperty('--fondo',SEC_TINTE[k]);d.documentElement.style.setProperty('--bg',SEC_TINTE[k]);if(d.body)d.body.style.background=SEC_TINTE[k]}catch(e){}}
+/* portada de cada sección: nombre, qué se puede hacer y «Comenzar» (una vez por sesión) */
+function portada(k){const P=PORTADA[k];return `<div class="portada" style="--c:${P.c};--t:${SEC_TINTE[k]}"><div class="pcard"><span class="pbdg">${SI[k]}</span><span class="k">NEXO · Herramienta</span><h2>${P.t}</h2><p class="pj">${P.d}</p><ul>${P.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <button class="p pgo" onclick="comenzar('${k}')">Comenzar</button><p class="pnota">Lo que cargues queda guardado en este navegador y en esta computadora: por ahora no se puede retomar el trabajo desde otra PC. Lo que guardes en el historial sí queda registrado para recuperarlo después en esta misma computadora.</p></div></div>`}
+window.comenzar=k=>{try{sessionStorage.setItem('nx_portada_'+k,'1')}catch(e){}go(k)};
 const cerrarSec=k=>{const f=$('#tools').querySelector(`iframe[data-k="${k}"]`);if(f)f.remove()};
 window.go=go;
 
 /* ---------- inicio ---------- */
-async function inicio(){const c=[];
- if(can('nexo'))c.push(`<button class="tc" style="--c:var(--rev)" onclick="go('nexo')"><span class="tag s">Con asistencia de IA (prevista)</span><h3>Revisión</h3><p>Control de cambios de los Anexos II y IV con las jurisdicciones.</p><ul><li>Importar anexos desde Word o PDF del decreto</li><li>Aceptar, rechazar o comentar cada cambio</li><li>Alertas de redacción y vinculación con objetivos</li></ul><span class="go">Entrar →</span></button>`);
- if(can('cc'))c.push(`<button class="tc" style="--c:var(--cc)" onclick="go('cc')"><span class="tag s">Reglas exactas · sin IA</span><h3>Control Cruzado</h3><p>Cruce de los Anexos I a V y la NFE antes del decreto.</p><ul><li>Denominaciones, dependencias y F.E.</li><li>Unidades faltantes entre anexos</li><li>Informe Word y Excel</li></ul><span class="go">Entrar →</span></button>`);
- if(can('org'))c.push(`<button class="tc" style="--c:var(--ver)" onclick="go('org')"><span class="tag s">Reglas exactas · sin IA</span><h3>Organigramas</h3><p>Conteo de unidades de ministerios, secretarías de Presidencia y organismos.</p><ul><li>Estructuras vigentes y propuestas con colores</li><li>Por riel y por rango, sin olvidar ninguna unidad</li>${isAdm()?'<li>Contraste con la BIME y cortes de la BIME</li>':'<li>Informe Word y Excel</li>'}</ul><span class="go">Entrar →</span></button>`);
- const L=isJur()?[]:(await visibles()).slice(0,5),hayEj=!isJur()&&(await NX.hist.list()).some(e=>e.ejemplo);
- const lead=isAdm()?'Tenés acceso a las tres secciones, a sus criterios y a la administración de usuarios.':isJur()?'Desde Revisión proponés los cambios a la estructura de '+esc(ME.ministerio||'tu ministerio')+'. La DNDO los revisa y te devuelve cada decisión con su comentario.':'Podés cruzar los anexos de una estructura en Control Cruzado y contar las unidades de un organigrama, vigente o propuesto, en Organigramas.';
- return `<div class="pg"><section class="hero"><img src="logo-nexo.png" alt="NEXO"><div class="tx"><span class="k">Dirección Nacional de Diseño Organizacional</span><h2>Te damos la bienvenida a NEXO</h2><p>NEXO acompaña el trabajo de análisis de las estructuras organizativas de la Administración Pública Nacional. Revisa los anexos, cruza la información entre ellos y cuenta las unidades de los organigramas, siempre con los criterios de la Dirección. No decide ni reemplaza el criterio del analista: ordena la información, controla lo repetitivo y señala lo que conviene mirar.</p></div></section>
- <h2 class="hola">Hola, ${esc((ME.nombre||ME.u).split(' ')[0])}. ¿Qué querés hacer?</h2><p class="lead">${lead} Las secciones de la herramienta están en el menú de la izquierda; también podés entrar desde acá.</p>
- <div class="cards">${c.join('')||'<p class="mut">No tenés secciones habilitadas. Consultá con el administrador.</p>'}</div>
- ${isAdm()?`<div class="card" style="margin-top:22px;border-left:4px solid var(--infY)"><div class="bar" style="justify-content:space-between"><div><h3 style="font-size:18px">Datos de ejemplo para la demostración</h3><p class="mut sm" style="margin:4px 0 0">Una estructura ficticia del MDyTE que recorre las tres secciones: cambios propuestos en Revisión, un control cruzado, un conteo, una verificación contra la BIME y sus registros en el historial. No corresponde a la estructura vigente.</p></div><div class="bar"><button class="p" onclick="ejCargar(this)">${hayEj?'Volver a cargar':'Cargar datos de ejemplo'}</button>${hayEj?'<button class="d" onclick="ejQuitar(this)">Quitar</button>':''}</div></div></div>`:''}
- ${isJur()?'':`<div class="card" style="margin-top:22px"><div class="bar" style="justify-content:space-between"><h3>Último registrado en el historial</h3><button onclick="go('hist')">Ver todo el historial</button></div>${L.length?L.map(hiRow).join(''):'<p class="mut" style="margin:6px 0 0">Todavía no hay registros. Cada control, conteo, verificación o importación queda guardado acá con sus resultados.</p>'}</div>`}</div>`}
+async function inicio(){
+ const lead=isJur()?'Desde ANEXOS II Y IV proponés los cambios a la estructura de '+esc(ME.ministerio||'tu ministerio')+'. La DNDO los revisa y te devuelve cada decisión con su comentario.':'Las herramientas están en el menú de la izquierda.';
+ return `<div class="pg"><section class="hero"><img src="logo-nexo.png" alt="NEXO"><div class="tx"><span class="k">Dirección Nacional de Diseño Organizacional</span><h2>Te damos la bienvenida a NEXO</h2><p class="pj">NEXO es una asistencia para el trabajo de análisis de las estructuras organizativas de la Administración Pública Nacional. Ordena la información, controla lo repetitivo y señala lo que conviene mirar, siempre con los criterios de la Dirección. La decisión sigue siendo del analista.</p></div></section>
+ <h2 class="hola">Hola, ${esc((ME.nombre||ME.u).split(' ')[0])}.</h2><p class="lead">${lead}</p></div>`}
 const cargarDemo=()=>window.NXDEMO?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='demo-nexo.js';sc.onload=res;sc.onerror=()=>rej(new Error('no se pudo cargar demo-nexo.js'));document.head.appendChild(sc)});
-window.ejCargar=async b=>{b.disabled=true;b.textContent='Cargando…';try{await cargarDemo();const n=await NXDEMO.cargar();cerrarSec('nexo');log('Cargó datos de ejemplo',n+' registros');NX.aviso('Datos de ejemplo cargados: Revisión y '+n+' registros en el historial.');go('inicio')}catch(e){NX.aviso('No se pudieron cargar: '+e.message);b.disabled=false}};
-window.ejQuitar=async b=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Quitar'}},5000);return}try{await cargarDemo();await NXDEMO.quitar();cerrarSec('nexo');log('Quitó los datos de ejemplo');NX.aviso('Datos de ejemplo quitados.');go('inicio')}catch(e){NX.aviso('No se pudieron quitar: '+e.message)}};
+window.ejCargar=async b=>{b.disabled=true;b.textContent='Cargando…';try{await cargarDemo();const n=await NXDEMO.cargar();cerrarSec('nexo');log('Cargó datos de ejemplo',n+' registros');NX.aviso('Datos de ejemplo cargados: ANEXOS II Y IV y '+n+' registros en el historial.');go('hist')}catch(e){NX.aviso('No se pudieron cargar: '+e.message);b.disabled=false}};
+window.ejQuitar=async b=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Quitar'}},5000);return}try{await cargarDemo();await NXDEMO.quitar();cerrarSec('nexo');log('Quitó los datos de ejemplo');NX.aviso('Datos de ejemplo quitados.');go('hist')}catch(e){NX.aviso('No se pudieron quitar: '+e.message)}};
 
 /* ---------- historial ---------- */
 const TOOLSEC={rev:'nexo',cc:'cc',conteo:'org',ver:'org',org:'org'};
-async function visibles(){const L=await NX.hist.list();return L.filter(e=>e.tool==='ver'?isAdm():can(TOOLSEC[e.tool]||e.tool))}
+async function visibles(){const L=await NX.hist.list();return L.filter(e=>can(TOOLSEC[e.tool]||e.tool))}
 const hiRow=e=>{const S=NX.SECCIONES[e.tool]||{nombre:e.tool};const mine=isAdm()||e.u===ME.u;
  return `<div class="hi"><time>${fecha(e.t)}<br>${esc(e.nombre||e.u)}</time><div><span class="tag s" style="--c:${COL[e.tool]}">${esc(S.nombre)}</span> <span class="ht">${esc(e.titulo)}</span>${e.ejemplo?' <span class="tag">Ejemplo</span>':''}${e.organismo?`<div class="sm">${esc(e.organismo)}</div>`:''}<div class="hk">${(e.kpis||[]).slice(0,6).map(k=>esc(k[0])+': <b>'+esc(k[1])+'</b>').join(' · ')}</div></div>
  <div class="acts"><button onclick="hiVer('${e.id}')">Ver</button>${e.datos&&(e.tool==='cc'||e.tool==='org')?`<button onclick="hiAbrir('${e.id}')">Abrir en la sección</button>`:''}<button onclick="hiInf('${e.id}')">Informe Word</button>${mine?`<button class="d" onclick="hiDel('${e.id}',this)">Eliminar</button>`:''}</div></div>`};
 let HF={t:'',q:''};
+async function demoCard(hayEj){return `<div class="card" style="border-left:4px solid var(--infY)"><div class="bar" style="justify-content:space-between"><div><h3 style="font-size:18px">Datos de ejemplo para la demostración</h3><p class="mut sm" style="margin:4px 0 0">Una estructura ficticia del MDyTE que recorre las herramientas: cambios propuestos en ANEXOS II Y IV, un control cruzado, un conteo, una verificación contra la BIME y sus registros en el historial. No corresponde a la estructura vigente.</p></div><div class="bar"><button class="p" onclick="ejCargar(this)">${hayEj?'Volver a cargar':'Cargar datos de ejemplo'}</button>${hayEj?'<button class="d" onclick="ejQuitar(this)">Quitar</button>':''}</div></div></div>`}
 async function hist(){if(SUB)return histDet(SUB);const L=(await visibles()).filter(e=>(!HF.t||e.tool===HF.t)&&(!HF.q||NX.raices?((e.titulo+' '+(e.organismo||'')+' '+(e.archivos||[]).join(' ')+' '+(e.nombre||'')).toLowerCase().includes(HF.q.toLowerCase())):true));
- const ops=[['','Todas las secciones'],['rev','Revisión'],['cc','Control Cruzado'],['org','Organigramas · conteo'],['conteo','Organigramas · conteo anterior']].concat(isAdm()?[['ver','Organigramas · contraste BIME']]:[]);
+ const ops=[['','Todas las herramientas'],['rev','Anexos II y IV'],['cc','Control Cruzado'],['org','Conteo'],['conteo','Conteo · versión anterior'],['ver','Conteo · contraste BIME']];
  return `<div class="pg"><h2>Historial</h2><p class="lead">Todo lo que se hizo en cada sección queda registrado con sus resultados: no hace falta volver a subir los archivos para recuperar un conteo o un control. Desde cada registro podés verlo, abrirlo en su sección o emitir el informe.</p>
  <div class="card"><div class="row"><div><label for="hq">Buscar</label><input id="hq" value="${esc(HF.q)}" placeholder="Organismo, archivo, persona…" oninput="HF.q=this.value;hiRe()"></div><div style="flex:0 1 260px"><label for="ht">Sección</label><select id="ht" onchange="HF.t=this.value;hiRe()">${ops.map(o=>`<option value="${o[0]}"${HF.t===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div></div>
- <div id="hlist" style="margin-top:8px">${L.length?L.map(hiRow).join(''):'<p class="mut">No hay registros con estos filtros.</p>'}</div><div id="hmsg"></div></div></div>`}
+ <div id="hlist" style="margin-top:8px">${L.length?L.map(hiRow).join(''):'<p class="mut">No hay registros con estos filtros.</p>'}</div><div id="hmsg"></div></div>${isAdm()?demoCard((await NX.hist.list()).some(e=>e.ejemplo)):''}</div>`}
 window.HF=HF;
 window.hiRe=async()=>{const p=document.activeElement&&document.activeElement.id,pos=p==='hq'?$('#hq').selectionStart:null;$('#pages').innerHTML=await hist();if(p){const e=$('#'+p);if(e){e.focus();if(pos!=null)try{e.setSelectionRange(pos,pos)}catch(x){}}}};
 window.hiVer=id=>go('hist',id);
-window.hiAbrir=async id=>{const e=await NX.hist.get(id);NX.pedirAbrir(id);go(e&&e.tool==='org'?'org':'cc')};
+window.hiAbrir=async id=>{const e=await NX.hist.get(id);NX.pedirAbrir(id);const k=e&&e.tool==='org'?'org':'cc';try{sessionStorage.setItem('nx_portada_'+k,'1')}catch(x){}go(k)};
 const cargarConteo=()=>window.NXConteo?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='conteo-org.js';sc.onload=res;sc.onerror=()=>rej(new Error('No se pudo cargar el motor de conteo'));document.head.appendChild(sc)});
 window.hiInf=async id=>{const e=await NX.hist.get(id);if(!e)return;if(e.tool==='org'&&e.datos){try{await cargarConteo();const E=NXConteo.informe(e.datos);NX.informe.emitir(Object.assign({},e,{kpis:E.kpis,secciones:E.secciones}));return}catch(x){console.warn(x)}}NX.informe.emitir(e)};
 window.hiDel=async(id,b)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Eliminar'}},5000);return}const e=await NX.hist.get(id);await NX.hist.del(id);log('Eliminó un registro del historial',e?e.titulo:'');if(VIEW==='hist'&&!SUB)hiRe();else go(VIEW==='hist'?'hist':VIEW)};
 async function histDet(id){const e=await NX.hist.get(id);if(e&&e.tool==='org'&&e.datos&&!(e.secciones||[]).length){try{await cargarConteo();const E=NXConteo.informe(e.datos);e.kpis=E.kpis;e.secciones=E.secciones}catch(x){}}if(!e)return `<div class="pg"><p class="mut">El registro ya no existe.</p><button onclick="go('hist')">Volver al historial</button></div>`;
  const S=NX.SECCIONES[e.tool]||{nombre:e.tool};const MAX=400;
  const sec=s=>`<h3>${esc(s.titulo)}</h3>`+(s.texto?`<pre>${esc(s.texto)}</pre>`:'')+(s.cols?(s.filas.length?`<div class="scroll"><table><thead><tr>${s.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.filas.slice(0,MAX).map(f=>`<tr>${s.cols.map((_,j)=>`<td${typeof f[j]==='number'?' class="n"':''}>${esc(f[j])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${s.filas.length>MAX?`<p class="mut sm">Se muestran ${MAX} de ${s.filas.length} filas; el informe Word las incluye todas.</p>`:''}`:'<p class="mut">Sin registros.</p>'):'');
- return `<div class="pg"><div class="bar" style="margin-bottom:14px"><button onclick="go('hist')">← Historial</button>${e.datos&&(e.tool==='cc'||e.tool==='org')?`<button onclick="hiAbrir('${e.id}')">Abrir en la sección</button>`:''}${e.tool==='rev'?`<button onclick="go('nexo')">Ir a Revisión</button>`:''}<button class="p" onclick="hiInf('${e.id}')">Emitir informe Word</button></div>
- ${e.ejemplo?'<div class="note">Registro de ejemplo para la demostración: no corresponde a datos reales.</div>':''}<article class="inf"><div class="sup">NEXO · SISTEMA DNDO</div><h2>${esc(e.titulo)}</h2><div class="meta">${esc(S.nombre)}${e.organismo?' · '+esc(e.organismo):''}<br>${fecha(e.t)} · ${esc(e.nombre||e.u)}${e.archivos&&e.archivos.length?'<br>Archivos: '+e.archivos.map(esc).join(' · '):''}</div>
+ return `<div class="pg"><div class="bar" style="margin-bottom:14px"><button onclick="go('hist')">← Historial</button>${e.datos&&(e.tool==='cc'||e.tool==='org')?`<button onclick="hiAbrir('${e.id}')">Abrir en la sección</button>`:''}${e.tool==='rev'?`<button onclick="comenzar('nexo')">Ir a ANEXOS II Y IV</button>`:''}<button class="p" onclick="hiInf('${e.id}')">Emitir informe Word</button></div>
+ ${e.ejemplo?'<div class="note">Registro de ejemplo para la demostración: no corresponde a datos reales.</div>':''}<article class="inf"><div class="sup">NEXO · SISTEMA DNDO</div><h2>${esc(e.titulo)}</h2><div class="meta">${esc(S.nombre)}${e.organismo?' · '+esc(e.organismo):''}<br>${fecha(e.t)} · ${esc(e.nombre||e.u)}${e.archivos&&e.archivos.length?'<br>Archivos: '+e.archivos.map(esc).join(' · '):''}<br>Fuente de los datos: ${esc(NX.fuenteDe(e))}</div>
  ${e.kpis&&e.kpis.length?`<div class="kp">${e.kpis.map(k=>`<div><b>${esc(k[1])}</b><span>${esc(k[0])}</span></div>`).join('')}</div>`:''}${(e.secciones||[]).map(sec).join('')}</article></div>`}
 
 /* ---------- criterios (cada sección con los suyos; los edita solo el administrador) ---------- */
@@ -306,7 +335,7 @@ const REV_CK=[['vinc','Vinculación de la responsabilidad primaria con los objet
 const REV_CR0=['Ancla normativa: la Responsabilidad Primaria debe desprenderse de los objetivos del Decreto N° 50/19 y de la Ley de Ministerios N° 22.520.','Coherencia vertical: las Acciones derivan de la Responsabilidad Primaria; donde la unidad superior define, la inferior diseña o elabora; donde coordina, ejecuta o gestiona.','Concreción: cada Acción nombra un producto (norma, registro, informe, plan, programa o servicio), no tareas ni pasos intermedios como relevar, recopilar o contestar.','No superposición: sin acciones repetidas ni que excedan el alcance del nivel superior.','Redacción formal.','La Responsabilidad Primaria solo existe en el Anexo II, tiene máximo dos párrafos y no lleva frases vacías (“a fin de lograr eficiencia”).','Las Acciones comienzan con verbo en infinitivo + objeto + alcance, de 5 a 10.','Errores frecuentes: tarea operativa; finalidad genérica; “Asistir” a secas; citar programas o registros sin norma de creación (si tiene norma, citarla; si hay voluntad de crearlo, usar el indefinido; si no, no mencionarlo); verbo que no corresponde al nivel.','No confundir INTERVENIR (dictaminar, opinión técnica vinculante) con PARTICIPAR (tomar parte en un asunto cuya responsabilidad es de otro).'];
 const REV_TV0='contestar, responder, relevar, recopilar, recolectar, pagar, abonar, cobrar, archivar, fotocopiar, tipear';
 const AD={ /* adaptadores: cómo se leen y guardan los criterios de cada sección */
- rev:{nombre:'Revisión',c:'var(--rev)',
+ rev:{nombre:'Anexos II y IV',c:'var(--rev)',
   load(){const S=ls.get('dndo_sis_nexo',{})||{},cf=S.cf||{},off=cf.off||{},tx=ls.get('nexo_crit_rev_txt',{})||{};
    return{controles:REV_CK.map(([k,t,d])=>({k,t:(tx[k]||{}).t||t,d:(tx[k]||{}).d||d,on:k==='vinc'?cf.vreq!==false:!off[k]})),
     param:{amin:cf.amin??5,amax:cf.amax??10,ahard:cf.ahard??15,pmax:cf.pmax??2,tv:S.tv!=null?S.tv:REV_TV0},
@@ -323,7 +352,7 @@ const AD={ /* adaptadores: cómo se leen y guardan los criterios de cada secció
   save(M){NX.crit.set('cc',{controles:M.controles,param:M.param,guia:M.guia})},reset(){NX.crit.reset('cc')},
   params:[['fuente','Fuente de los Anexos II y IV','s'],['tam','Tamaño de letra de los Anexos II y IV','n']].concat(['DN / DG','D1NOP','D2NOP','Coordinación','Auditoría Interna Adjunta','Supervisión','Responsable'].map(r=>['fe.'+r,'F.E. que corresponde: '+r,'fe'])),
   guiaTit:'Criterios de interpretación',guiaDesc:'Reglas de criterio para el equipo y para los informes. No cambian el control automático.'},
- ver:{nombre:'Organigramas · Contraste BIME',c:'var(--ver)',
+ ver:{nombre:'Conteo · Contraste BIME',c:'var(--ver)',
   load(){const C=NX.crit.get('ver'),s=ls.get('nexo_crit_ver',null);C.param.noGraf=(C.param.noGraf||[]).join('\n');return Object.assign(C,{mod:s&&s.mod,por:s&&s.por})},
   save(M){const p=Object.assign({},M.param,{umbral:Math.min(.99,Math.max(.5,+M.param.umbral||.74)),noGraf:String(M.param.noGraf||'').split('\n').map(x=>x.trim()).filter(Boolean)});NX.crit.set('ver',{controles:M.controles,param:p,guia:M.guia})},reset(){NX.crit.reset('ver')},
   params:[['umbral','Parecido mínimo para emparejar nombres distintos (0,50 a 0,99)','d'],['noGraf','Unidades que no se grafican si no tienen unidades a cargo (una por línea)','t']],
@@ -332,7 +361,7 @@ let CT='rev',CM=null,CED=null,CDIRTY=false;
 const getP=(M,k)=>k.startsWith('fe.')?(M.param.fe||{})[k.slice(3)]:M.param[k];
 const setP=(M,k,v)=>{if(k.startsWith('fe.')){M.param.fe=Object.assign({},M.param.fe);M.param.fe[k.slice(3)]=v}else M.param[k]=v};
 function cri(){if(CT!=='com'&&!CM)CM=AD[CT].load();
- const tabs=[['rev','Revisión','var(--rev)'],['cc','Control Cruzado','var(--cc)'],['ver','Organigramas · Contraste BIME','var(--ver)'],['com','Posibles criterios comunes','var(--azul)']];
+ const tabs=[['rev','Anexos II y IV','var(--rev)'],['cc','Control Cruzado','var(--cc)'],['ver','Conteo · Contraste BIME','var(--ver)'],['com','Posibles criterios comunes','var(--azul)']];
  return `<div class="pg"><h2>Criterios</h2><p class="lead">Cada sección trabaja con sus propios criterios, porque cada una cumple una función distinta. Solo el administrador los agrega, corrige, desactiva, elimina o descarga; los usuarios trabajan con lo que se define acá.</p>
  <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" style="--c:${t[2]}" class="${CT===t[0]?'on':''}" onclick="criTab('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="cbody">${CT==='com'?criCom():criSec()}</div></div>`}
 function criSec(){const A=AD[CT],M=CM;
@@ -349,7 +378,7 @@ function criSec(){const A=AD[CT],M=CM;
  <div class="card"><h3>Parámetros</h3><p class="mut sm" style="margin:0 0 4px">Valores que usan los controles automáticos.</p><div class="params">${par}</div></div>
  <div class="card"><div class="bar" style="justify-content:space-between"><h3>${esc(A.guiaTit)}</h3><button onclick="cAdd()">+ Agregar criterio</button></div><p class="mut sm" style="margin:0 0 10px">${esc(A.guiaDesc)}</p>${gui||'<p class="mut">No hay criterios cargados.</p>'}
   ${CED==='new'?`<div class="crit" style="grid-template-columns:1fr"><div><label for="e_t">Nombre (opcional)</label><input id="e_t"><label for="e_d">Criterio</label><textarea id="e_d"></textarea><div class="bar" style="margin-top:8px"><button class="p" onclick="cNew()">Agregar</button><button onclick="cEd(null)">Cancelar</button></div></div></div>`:''}</div>
- ${CT==='rev'?`<div class="card"><h3>Más criterios de Revisión</h3><p style="margin:0 0 10px">Verbos por nivel, sustituciones de redacción, controles propios (${M.extra.ctl}) y autoridades superiores con sus objetivos (${M.extra.obj} cargadas) se editan en el editor completo de la sección.</p><button onclick="go('nexo','cri')">Abrir el editor completo de Revisión</button></div>`:''}`}
+ ${CT==='rev'?`<div class="card"><h3>Más criterios de Anexos II y IV</h3><p style="margin:0 0 10px">Verbos por nivel, sustituciones de redacción, controles propios (${M.extra.ctl}) y autoridades superiores con sus objetivos (${M.extra.obj} cargadas) se editan en el editor completo de la sección.</p><button onclick="go('nexo','cri')">Abrir el editor completo de Revisión</button></div>`:''}`}
 function criCom(){const T=[];['rev','cc','ver'].forEach(k=>{const M=k===CT&&CM?CM:AD[k].load();M.controles.forEach(c=>T.push({k,t:c.t,d:c.d,tipo:'Control'}));M.guia.forEach(g=>T.push({k,t:g.t||'',d:g.d,tipo:'Criterio'}))});
  const P=[];for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){if(T[i].k===T[j].k)continue;const s=NX.parecido(T[i].t+' '+T[i].d,T[j].t+' '+T[j].d);if(s>=.22)P.push([s,T[i],T[j]])}
  P.sort((a,b)=>b[0]-a[0]);const it=x=>`<div><span class="tag s" style="--c:${AD[x.k].c}">${esc(AD[x.k].nombre)}</span> <b>${esc(x.t||x.tipo)}</b><div class="sm">${esc(x.d)}</div></div>`;
@@ -384,9 +413,9 @@ function usr(){const U=users(),rows=U.map((x,i)=>`<tr><td data-l="Usuario"><b>${
  ${Object.keys(MODS).map(m=>{const fij=x.rol==='admin'||x.rol==='jurisdiccion'||m==='nexo',on=x.rol==='admin'||(x.rol==='jurisdiccion'?m==='nexo':(m==='nexo'?false:m==='org'?x.mods.org!==false:x.mods[m]));return `<td data-l="${MODS[m]}"><input type="checkbox" aria-label="${MODS[m]}" ${on?'checked':''} ${fij?'disabled':''} onchange="uMod(${i},'${m}',this.checked)"></td>`}).join('')}
  <td data-l="Estado">${x.activo?'<span class="tag on">Activo</span>':'<span class="tag off">Desactivado</span>'}</td><td data-l="Último ingreso" class="sm mut">${x.ultimo?fecha(x.ultimo):'—'}</td>
  <td data-l="Acciones"><div class="acts"><button onclick="uPass(${i})">Nueva contraseña</button>${x.u===ME.u?'':`<button onclick="uSet(${i},'activo',${!x.activo})">${x.activo?'Desactivar':'Activar'}</button><button class="d" onclick="uDel(${i},this)">Eliminar</button>`}</div></td></tr>`).join('');
- return `<div class="pg"><h2>Usuarios</h2><p class="lead">Quién entra al sistema y a qué secciones. <b>Administrador:</b> todo, incluidos los criterios, las fichas de organismos y el contraste con la BIME. <b>Analista DNDO:</b> revisa y decide en las secciones habilitadas, sin editar criterios. <b>Jurisdicción:</b> solo propone cambios en Revisión, y solo para su ministerio u organismo.</p>
+ return `<div class="pg"><h2>Usuarios</h2><p class="lead">Quién entra al sistema y a qué secciones. <b>Administrador:</b> todo, incluidos los criterios, las fichas de organismos y la comparación de cortes de la BIME. <b>Analista DNDO:</b> revisa y decide en las herramientas habilitadas (incluido el contraste con la BIME), sin editar criterios. <b>Jurisdicción:</b> solo propone cambios en ANEXOS II Y IV, y solo para su ministerio u organismo.</p>
  <div class="card"><h3>Nuevo usuario</h3><form class="row" onsubmit="uAdd(event)"><div><label for="nu">Usuario</label><input id="nu" required pattern="[a-zA-Z0-9._-]{3,}" title="Al menos 3 caracteres, sin espacios"></div><div><label for="nn">Nombre y apellido</label><input id="nn" required></div><div><label for="np">Contraseña inicial</label><input id="np" required minlength="6"></div><div style="flex:0 1 170px"><label for="nr">Rol</label><select id="nr" onchange="$('#nmw').hidden=this.value!=='jurisdiccion'">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k==='analista'?' selected':''}>${v}</option>`).join('')}</select></div><div id="nmw" hidden><label for="nm">Ministerio u organismo</label><input id="nm" value="${esc(MIN0)}"></div><div style="flex:0 0 auto"><button class="p" type="submit">Agregar</button></div></form><div id="umsg"></div></div>
- <div class="card"><h3>Usuarios cargados (${U.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol y ministerio</th><th>Revisión</th><th>Control Cruzado</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody>${rows}</tbody></table></div><div id="pmsg"></div></div></div>`}
+ <div class="card"><h3>Usuarios cargados (${U.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol y ministerio</th><th>Anexos II y IV</th><th>Control Cruzado</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody>${rows}</tbody></table></div><div id="pmsg"></div></div></div>`}
 window.uAdd=async e=>{e.preventDefault();const U=users(),u=$('#nu').value.trim().toLowerCase();if(U.some(x=>x.u===u)){$('#umsg').innerHTML='<div class="err">Ese usuario ya existe.</div>';return}
  const rol=$('#nr').value;U.push({u,nombre:$('#nn').value.trim(),rol,ministerio:rol==='jurisdiccion'?$('#nm').value.trim():'',activo:true,mods:{nexo:true,cc:rol!=='jurisdiccion',org:rol!=='jurisdiccion'},h:await hash($('#np').value),alta:new Date().toISOString()});saveUsers(U);log('Alta de usuario',u);await go('usr');$('#umsg').innerHTML='<div class="okm">Usuario '+esc(u)+' creado.</div>'};
 window.uSet=(i,k,v)=>{const U=users();U[i][k]=v;if(k==='rol'&&v==='jurisdiccion'&&!U[i].ministerio)U[i].ministerio=MIN0;saveUsers(U);log('Cambio de usuario',U[i].u+': '+k+' = '+v);go('usr')};

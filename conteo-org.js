@@ -234,12 +234,17 @@
 
   function contar(pptx, opt = {}) {
     const ficha = opt.ficha || null;
+    const PROC0 = /^(EX|PROVIENE|PROVENIENTE|TRANSFERIDA|TRANSFERIDO|ORIGEN)\b/;
     const cajas = [];
     for (const sl of pptx.slides) {
       sl.bandas = sl.rails.length >= 2 ? bandas(sl) : [];
-      const links = dependencias(sl), padre = {};
-      for (const [p, h] of links) if (!(h in padre)) padre[h] = p;
+      const links = dependencias(sl), padre = {}, cand = {};
       const byid = {}; sl.boxes.forEach(b => byid[b.id] = b);
+      /* las notas grises de procedencia («Ex …») no son superiores: si la única línea llega a una nota, se sube al superior de la nota */
+      const esNota = id => byid[id] && PROC0.test(nz(byid[id].t));
+      for (const [p, h] of links) (cand[h] = cand[h] || []).push(p);
+      for (const h of Object.keys(cand)) { const ok = cand[h].find(p => !esNota(p)); padre[h] = ok != null ? ok : cand[h][0]; }
+      for (const h of Object.keys(padre)) { let p = padre[h], g = 0; while (esNota(p) && !esNota(h) && padre[p] != null && g++ < 5) p = padre[p]; padre[h] = p; }
       for (const b of sl.boxes) {
         const cy = b.y + b.h / 2; let riel = '';
         for (const [y0, y1, lab] of sl.bandas) if (y0 <= cy && cy < y1) { riel = lab; break; }
@@ -464,6 +469,68 @@
   }
 
 
+
+  /* ---------------- unidades por autoridad superior ---------------- */
+  const RAUT = /^(SECRETARIA|SUBSECRETARIA|VICEJEFATURA|UNIDAD GABINETE|JEFATURA DE GABINETE|GABINETE)/;
+  function esAutoridad(u) { return RAUT.test(nz(u.rango || '')) || RAUT.test(nz(u.t || '')); }
+  function porAutoridad(R) {
+    const U = R.unidades || [], byT = new Map();
+    U.forEach(u => { const k = nz(u.t); if (!byT.has(k)) byT.set(k, u); });
+    const sup = u => u.padre ? byT.get(nz(u.padre)) || null : null;
+    const auts = R.adm === false ? [] : U.filter(esAutoridad);
+    let grupos = auts;
+    if (!auts.length) { /* organismos: primer nivel y, debajo, las unidades de segundo nivel que tienen dependientes */
+      const desc = new Map(); for (const u of U) { let p = sup(u), g = 0; while (p && g++ < 30) { desc.set(p, (desc.get(p) || 0) + 1); p = sup(p); } }
+      const n1 = U.filter(u => !sup(u)).sort((a, b) => (desc.get(b) || 0) - (desc.get(a) || 0));
+      grupos = []; for (const a of n1) { grupos.push(a); grupos.push(...U.filter(u => sup(u) === a && desc.get(u)).sort((x, y) => desc.get(y) - desc.get(x))); }
+    }
+    const gs = new Set(grupos);
+    const directo = new Map(grupos.map(g => [g, []])), total = new Map(grupos.map(g => [g, []])), sinAut = [];
+    for (const u of U) {
+      let p = sup(u), first = null, g = 0; const vistos = new Set();
+      const d = sup(u); if (d && gs.has(d)) directo.get(d).push(u);
+      while (p && g++ < 30 && !vistos.has(p)) { vistos.add(p); if (gs.has(p)) { if (!first) first = p; total.get(p).push(u); } p = sup(p); }
+      if (!first && !gs.has(u)) sinAut.push(u);
+    }
+    const nivel = a => { let n = 0, p = sup(a), g = 0; while (p && g++ < 30) { if (gs.has(p)) n++; p = sup(p); } return n; };
+    const filas = grupos.map(a => ({ autoridad: a.t, rango: a.rango, depende: a.padre || (R.organismo || '—'), nivel: nivel(a), directas: directo.get(a).length, total: total.get(a).length, porRango: total.get(a).reduce((o, u) => (o[u.rango] = (o[u.rango] || 0) + 1, o), {}), unidades: total.get(a).map(u => u.t) }));
+    const raiz = [...new Set(sinAut)];
+    return { modo: auts.length ? 'autoridades' : 'primer nivel', filas, directasOrganismo: raiz.map(u => ({ t: u.t, rango: u.rango })), organismo: R.organismo || '' };
+  }
+
+  /* ---------------- BIME: columnas por nombre o por letra (W, Y, AA, AC, AG, AI, AK, AO, AS, BF, BJ, BM) ---------------- */
+  const BCOLS = { jurisdiccion: ['W', ['jurisdiccion']], subjurisdiccion: ['Y', ['subjurisdiccion']], unidadsuperior: ['AA', ['unidadsuperior']], unidad: ['AC', ['unidad']], reportaa: ['AG', ['reportaa']], tipoadministracion: ['AI', ['tipoadministracion']], jerarquia: ['AK', ['jerarquia']], clase: ['AO', ['clase', 'naturaleza']], nestructura: ['AS', ['nestructura']], cescalafon: ['BF', ['cescalafon', 'escalafon']], cryj: ['BJ', ['cryj', 'rangoyjerarquia']], csuplemento: ['BM', ['csuplemento', 'funcionejecutiva']] };
+  const colIdx = L => [...L].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+  function normBime(aoa) {
+    const head = (aoa[0] || []).map(h => nz(h).replace(/ /g, '').toLowerCase()), idx = {};
+    for (const [k, [L, al]] of Object.entries(BCOLS)) { let i = -1; for (const a of al) { i = head.indexOf(a); if (i >= 0) break; } if (i < 0 && head.length > colIdx(L)) i = colIdx(L); idx[k] = i; }
+    const out = [];
+    for (let r = 1; r < aoa.length; r++) { const row = aoa[r]; if (!row) continue; const o = {}; for (const k of Object.keys(BCOLS)) o[k] = idx[k] >= 0 && row[idx[k]] != null ? String(row[idx[k]]).trim() : ''; if (o.unidad) out.push(o); }
+    return out;
+  }
+  const cnt = (a, f) => a.reduce((o, x) => { const k = f(x); if (k) o[k] = (o[k] || 0) + 1; return o; }, {});
+  /* igual que el contraste BIME: las autoridades superiores se cuentan aparte; la fila del organismo o de la empresa no se cuenta */
+  const B_AUT = /^(MINISTERIO|SECRETARIA|SUBSECRETARIA|JEFATURA|JEFATURA GABINETE DE MINISTROS|VICEJEFATURA|PRESIDENCIA|VICEPRESIDENCIA|SECRETARIA GENERAL|SECRETARIA EJECUTIVA)$/;
+  const B_ENT = /^(ORGANISMO|SOCIEDAD ANONIMA|ENTE |EMPRESA INTERESTADUAL|FONDO FIDUCIARIO|OBRA SOCIAL ESTATAL|SISTEMA BANCARIO OFICIAL)/;
+  function analisisBime(filas) {
+    const F = filas.filter(r => !B_ENT.test(nz(r.jerarquia))), A = F.filter(r => B_AUT.test(nz(r.jerarquia))), N = F.filter(r => !B_AUT.test(nz(r.jerarquia)));
+    const cl = cnt(N, r => r.clase || '(sin dato)'), s1 = cl.Sustantiva || 0, ac = (cl.Apoyo || 0) + (cl.Control || 0), t = s1 + ac;
+    return { filas: N.length, autoridades: A.length, sustantivas: s1, apoyo: cl.Apoyo || 0, control: cl.Control || 0, apoyoControl: ac, pctSust: t ? Math.round(s1 * 1000 / t) / 10 : 0, cumple: t ? s1 / t >= 0.7 : null, porClase: cl,
+      porRyj: cnt(F, r => r.cryj || '(sin dato)'), porEsc: cnt(F, r => r.cescalafon || '(sin dato)'), porFE: cnt(F, r => r.csuplemento || (/SINEP/i.test(r.cescalafon) ? '(sin F.E.)' : '')) };
+  }
+  /* 70/30 de toda la BIME: Administración Central por jurisdicción (y subjurisdicción); el resto, por organismo */
+  function bimePorJurisdiccion(filas) {
+    const G = new Map();
+    for (const r of filas) {
+      const ac = /ADMINISTRACION CENTRAL/.test(nz(r.tipoadministracion));
+      const nom = ac ? (r.subjurisdiccion && nz(r.subjurisdiccion) !== nz(r.jurisdiccion) ? r.subjurisdiccion : r.jurisdiccion) : (r.unidadsuperior || r.jurisdiccion);
+      const k = (ac ? 'AC|' : 'OR|') + nom;
+      if (!G.has(k)) G.set(k, { nombre: nom, jurisdiccion: r.jurisdiccion, tipo: r.tipoadministracion, f: [] });
+      G.get(k).f.push(r);
+    }
+    return [...G.values()].map(g => Object.assign({ nombre: g.nombre, jurisdiccion: g.jurisdiccion, tipo: g.tipo }, analisisBime(g.f))).filter(g => g.filas > 0).sort((a, b) => a.jurisdiccion.localeCompare(b.jurisdiccion) || b.filas - a.filas);
+  }
+
   /* ---------------- informe (Word desde la sección o desde el historial) ---------------- */
   const ACTUAL = ['Blanco', 'Rojo', 'Verde', 'Naranja', 'Rosa', 'Otro', 'Gris oscuro'], PROP = ['Blanco', 'Verde', 'Amarillo', 'Naranja', 'Rosa', 'Otro', 'Gris oscuro'];
   const cuenta = (a, f) => a.reduce((o, x) => { const k = f(x); o[k] = (o[k] || 0) + 1; return o; }, {});
@@ -488,13 +555,19 @@
     const g = cuenta(U, u => u.rango);
     const motivos = cuenta(noc, b => b.no_cuenta);
     const multi = U.filter(u => u.sls && new Set(u.sls).size > 1);
+    const PA = porAutoridad(R), BA = R.bimeAnalisis || null, ord = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]);
+    const secAut = { titulo: PA.modo === 'autoridades' ? 'Unidades por autoridad superior' : 'Unidades por unidad de primer nivel', texto: 'Directas: dependen sin intermediarios. Total: todas las que están debajo en la cadena de dependencia; las de una subsecretaría también suman en la secretaría de la que depende.', cols: ['Autoridad', 'Rango', 'Depende de', 'Directas', 'Total', 'Por rango'], filas: PA.filas.map(f => [(f.nivel ? '— '.repeat(f.nivel) : '') + f.autoridad, f.rango, f.depende, f.directas, f.total, ord(f.porRango).map(([k, v]) => k + ' ' + v).join(' · ')]).concat(PA.directasOrganismo.length ? [['Dependen directamente de ' + (R.organismo || 'el ministerio u organismo'), '', '', PA.directasOrganismo.length, PA.directasOrganismo.length, ord(cuenta(PA.directasOrganismo, u => u.rango)).map(([k, v]) => k + ' ' + v).join(' · ')]] : []) };
+    const secBime = BA ? [{ titulo: 'Naturaleza de las unidades (criterio 70/30) · fuente: BIME', texto: `Sustantivas: ${BA.sustantivas} (${BA.pctSust}%). Apoyo + Control: ${BA.apoyoControl} (${Math.round((100 - BA.pctSust) * 10) / 10}%). ` + (BA.cumple ? 'Cumple el criterio: al menos 70% de unidades sustantivas.' : 'No alcanza el 70% de unidades sustantivas.'), cols: ['Dato de la BIME', 'Valor', 'Unidades'], filas: [].concat(ord(BA.porClase).map(([k, v]) => ['Naturaleza (AO)', k, v]), ord(BA.porRyj).map(([k, v]) => ['Rango y jerarquía (BJ)', k, v]), ord(BA.porEsc).map(([k, v]) => ['Escalafón (BF)', k, v]), ord(BA.porFE).map(([k, v]) => ['Función ejecutiva (BM)', k, v])) }] : [];
     return {
       tool: 'org', titulo: 'Conteo de unidades organizativas', organismo: R.organismo, archivos: R.archivo ? [R.archivo] : [], t: R.fecha,
+      fuente: R.bime ? 'Organigrama en PowerPoint leído por NEXO y BIME (estructura vigente)' : 'Organigrama en PowerPoint leído por NEXO (solo NEXO)',
       kpis: kp.concat([['Cuadre', R.cuadre ? 'Sí' : 'No'], ['Errores', ne], ['Alertas', na]]),
       secciones: [
         { titulo: 'Cómo se contó', texto: 'Cada unidad se cuenta una sola vez, aunque esté dibujada en varias diapositivas. El rango sale del riel donde está dibujada; en un riel compartido, de su denominación; si no alcanza, de la ficha del organismo' + (R.bime ? ' y de la BIME (estructura vigente)' : '') + '. No se cuentan las cajas grises de contexto, las de borde punteado (no son unidades organizativas), las notas grises de procedencia («Ex …»), la caja del organismo ni las autoridades que encabezan el organigrama.' + (R.propuesta ? ' Propuesta: actual = sin cambios + deroga + homologa + reasigna + a evaluar + otros colores; propuesta = sin cambios + homologa + incorpora + reasigna + a evaluar + otros colores.' : '') + `\nCuadre: ${R.cajas} cajas leídas = ${U.length - soloG} unidades + ${rep.length} repeticiones + ${noc.length} cajas que no son unidades.` },
         { titulo: 'Total por rango', cols: ['Rango', 'Unidades', 'Cómo se determinó'], filas: Object.entries(g).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, Object.entries(cuenta(U.filter(u => u.rango === k), u => u.fuente)).map(([a, b]) => a + ' ' + b).join(' · ')]).concat([['Total', U.length, '']]) },
         { titulo: 'Conteo por riel y rango', cols, filas },
+        secAut,
+        ...secBime,
         { titulo: 'Unidades dibujadas en más de una diapositiva (se cuentan una vez)', cols: ['Unidad', 'Diapositivas', 'Motivo'], filas: multi.map(u => [u.t, [...new Set(u.sls)].join(', '), u.repetida === 'continuación' ? 'Continuación (flecha punteada)' : u.repetida === 'gris' ? 'Repetida en gris' : 'Repetida sin indicación de continuidad']) },
         { titulo: 'Cajas que no se cuentan', cols: ['Motivo', 'Cajas'], filas: Object.entries(motivos).sort((a, b) => b[1] - a[1]) },
         { titulo: 'Observaciones', cols: ['Tipo', 'Qué se detectó', 'Diap.', 'Unidad', 'Detalle', 'Qué revisar'], filas: A.map(a => [a.tipo, a.regla, a.sl, a.unidad, a.det, a.accion]) },
@@ -502,6 +575,6 @@
       ]
     };
   }
-  const API = { informe, ACTUAL, PROP, leerPptx, contar, cruzarBime, movimiento, nz, denom, partesRiel, MOV_STD, MOV_NOMBRE };
+  const API = { porAutoridad, normBime, analisisBime, bimePorJurisdiccion, esAutoridad, informe, ACTUAL, PROP, leerPptx, contar, cruzarBime, movimiento, nz, denom, partesRiel, MOV_STD, MOV_NOMBRE };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.NXConteo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,12 +8,14 @@
 
   /* ---------- identidad ---------- */
   NX.SECCIONES = {
-    rev: { nombre: 'Revisión', color: '#00A6B7', desc: 'Control de cambios de los Anexos II y IV con las jurisdicciones' },
+    rev: { nombre: 'Anexos II y IV', color: '#00A6B7', desc: 'Control de cambios de los Anexos II y IV con las jurisdicciones' },
     cc: { nombre: 'Control Cruzado', color: '#2E6DA4', desc: 'Cruce de los Anexos I a V y la NFE' },
-    org: { nombre: 'Organigramas · Conteo de unidades', color: '#B8892A', desc: 'Conteo de unidades de estructuras vigentes y propuestas' },
-    conteo: { nombre: 'Organigramas · Conteo (versión anterior)', color: '#B8892A', desc: 'Conteo hecho con la versión anterior, dentro de Control Cruzado' },
-    ver: { nombre: 'Organigramas · Contraste BIME', color: '#B8892A', desc: 'Organigramas en PPT contra la BIME y cortes de la BIME' }
+    org: { nombre: 'Conteo · Conteo de unidades', color: '#B8892A', desc: 'Conteo de unidades de estructuras vigentes y propuestas' },
+    conteo: { nombre: 'Conteo (versión anterior)', color: '#B8892A', desc: 'Conteo hecho con la versión anterior, dentro de Control Cruzado' },
+    ver: { nombre: 'Conteo · Contraste BIME', color: '#B8892A', desc: 'Organigramas en PPT contra la BIME y cortes de la BIME' }
   };
+  /* de dónde salen los datos de un informe: NEXO (lectura de los archivos), BIME o ambos */
+  NX.fuenteDe = e => e.fuente || ({ rev: 'Anexos II y IV cargados en NEXO', cc: 'Anexos I a V y NFE leídos por NEXO (solo NEXO)', org: 'Organigrama en PowerPoint leído por NEXO (solo NEXO)', conteo: 'Organigrama en PowerPoint leído por NEXO (solo NEXO)', ver: 'Organigrama en PowerPoint (lectura de NEXO) y BIME' }[e.tool] || 'NEXO');
   NX.INFORME = { azul: '242C4F', amarillo: 'E8BC63', fuente: 'Lora', tam: 12 };
 
   /* ---------- sesión ---------- */
@@ -173,7 +175,8 @@
         + par(run(e.titulo || 'Informe', { b: 1, c: AZ, sz: 40 }), { after: 60 })
         + par(run([S.nombre, e.organismo].filter(Boolean).join(' · '), { c: AZ, sz: 26 }), { after: 60 })
         + par(run(`Emitido el ${new Date().toLocaleString('es-AR')}` + (e.t ? ` · Registro del ${new Date(e.t).toLocaleString('es-AR')}` : '') + (e.nombre || e.u ? ` · ${e.nombre || e.u}` : ''), { c: GR }), { borde: 18, after: 240 });
-      if (e.archivos && e.archivos.length) b += par(run('Archivos analizados: ', { b: 1, c: AZ }) + run(e.archivos.join(' · ')), { after: 200 });
+      if (e.archivos && e.archivos.length) b += par(run('Archivos analizados: ', { b: 1, c: AZ }) + run(e.archivos.join(' · ')), { after: 120 });
+      b += par(run('Fuente de los datos: ', { b: 1, c: AZ }) + run(NX.fuenteDe(e)), { after: 200 });
       if (e.kpis && e.kpis.length) {
         const k = e.kpis.slice(0, 8), w = Math.floor(ancho / k.length);
         b += `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders><w:insideV w:val="single" w:sz="4" w:color="FFFFFF"/></w:tblBorders></w:tblPr><w:tblGrid>${k.map(() => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid><w:tr>${k.map(x => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F5F5F8"/><w:tcBorders><w:top w:val="single" w:sz="24" w:color="${AM}"/></w:tcBorders></w:tcPr>${par(run(String(x[1]), { b: 1, c: AZ, sz: 32 }), { after: 0 })}${par(run(x[0], { c: GR }), { after: 60 })}</w:tc>`).join('')}</w:tr></w:tbl>`;

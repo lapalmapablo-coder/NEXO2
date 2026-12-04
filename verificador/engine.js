@@ -109,7 +109,7 @@
   // ---------- BIME ----------
   const COLS = { jurisdiccion: 'W', subjurisdiccion: 'Y', unidadsuperior: 'AA', idunidad: 'AB', unidad: 'AC', sigla: 'AD',
     nivel: 'AE', idreporta: 'AF', reportaa: 'AG', tipoadministracion: 'AI', jerarquia: 'AK', tipo: 'AM', clase: 'AO',
-    nestructura: 'AS', idunidadsuperior: 'Z', fbaja: 'AV' };
+    nestructura: 'AS', idunidadsuperior: 'Z', fbaja: 'AV', cescalafon: 'BF', cryj: 'BJ', csuplemento: 'BM' };
   function parseBime(XLSX, data) {
     const wb = XLSX.read(data, { type: 'array', dense: true, cellDates: false, cellHTML: false, cellText: false, cellNF: false, cellStyles: false });
     const ws = wb.Sheets[wb.SheetNames[0]];
@@ -553,13 +553,19 @@
     const especiales = scope.filter(u => !isAuth(u) && clean(u.tipo));
     const units = scope.filter(u => !isAuth(u) && !clean(u.tipo));
     const counts = { total: scope.length, autoridades: scope.filter(isAuth), unidades: units.length,
-      especiales, porClase: {}, porJer: {}, cruz: {}, porSuperior: {} };
+      especiales, porClase: {}, porJer: {}, cruz: {}, porSuperior: {}, porRyj: {}, porEsc: {}, porFE: {} };
     for (const u of units) {
       const c = clean(u.clase) || '(sin clase)', j = abbr(u.jerarquia);
       counts.porClase[c] = (counts.porClase[c] || 0) + 1; counts.porJer[j] = (counts.porJer[j] || 0) + 1;
       counts.cruz[j] = counts.cruz[j] || {}; counts.cruz[j][c] = (counts.cruz[j][c] || 0) + 1;
       const sup = clean(u.unidadsuperior) || '(sin unidad superior)';
       counts.porSuperior[sup] = counts.porSuperior[sup] || {}; counts.porSuperior[sup][j] = (counts.porSuperior[sup][j] || 0) + 1;
+    }
+    // rango y jerarquía (BJ), escalafón (BF) y función ejecutiva (BM), sobre todo el alcance (incluye autoridades)
+    for (const u of scope) {
+      const ryj = clean(u.cryj) || '(sin dato)', esc = clean(u.cescalafon) || '(sin dato)', fe = clean(u.csuplemento) || (/SINEP/i.test(esc) ? '(sin F.E.)' : '');
+      counts.porRyj[ryj] = (counts.porRyj[ryj] || 0) + 1; counts.porEsc[esc] = (counts.porEsc[esc] || 0) + 1;
+      if (fe) counts.porFE[fe] = (counts.porFE[fe] || 0) + 1;
     }
     // conteo del lado PPT (unidades graficadas emparejadas)
     counts.ppt = { graficadas: rows.length, emparejadas: rows.filter(r => r.unit).length };

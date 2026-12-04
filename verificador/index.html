@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEXO · Organigramas · Contraste BIME</title><script>/* NEXO: acceso con sesión y permiso de la sección */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];if(!s||Date.now()>s.exp||!u||u.rol!=='admin')location.replace('../index.html');document.documentElement.setAttribute('data-theme','light')})();</script><script src="../nexo-comun.js"></script><script>self.VER_CRIT = window.NX ? NX.verCrit() : {};</script>
+<title>NEXO · Conteo · Contraste BIME</title><script>/* NEXO: acceso con sesión y permiso de la sección */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];var okA=u&&(u.rol==='admin'||(u.rol==='analista'&&u.mods&&u.mods.org!==false));if(!s||Date.now()>s.exp||!okA||(u.rol!=='admin'&&/cortes/.test(location.hash)))location.replace('../index.html');window.__NXADM=u&&u.rol==='admin';document.documentElement.setAttribute('data-theme','light')})();</script><script src="../nexo-comun.js"></script><script>self.VER_CRIT = window.NX ? NX.verCrit() : {};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -516,7 +516,9 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
   function cantPanel(r) {
     const c = r.counts, cl = c.porClase, apoyo = cl['Apoyo'] || 0, control = cl['Control'] || 0, sust = cl['Sustantiva'] || 0, tot = c.unidades || 1;
     const pct = n => Math.round(n * 100 / tot) + '%';
-    let h = '<p class="sub">Según la BIME para el alcance analizado. Las autoridades superiores (Ministerio, Secretarías, Subsecretarías y unidades con ese rango) y las unidades de tipo especial (Cuerpo AG, Consejos, Comisiones, etc.) se cuentan aparte, igual que en el cuadro de unidades ADP+UAI.</p>';
+    const ps = Math.round(sust * 100 / tot), cumple = ps >= 70;
+    let h = '<div style="padding:10px 14px;border-radius:10px;margin:0 0 12px;background:' + (cumple ? '#eef7f1' : '#fff5e3') + ';border:1px solid ' + (cumple ? '#bfe0cb' : '#f0d6a0') + '"><b>Criterio 70/30:</b> ' + ps + '% sustantivas y ' + (100 - ps) + '% de apoyo y control. ' + (cumple ? 'Cumple el criterio (al menos 70% sustantivas).' : 'No alcanza el 70% de unidades sustantivas.') + ' <span class="sub">Fuente: BIME (columna AO, naturaleza).</span></div>';
+    h += '<p class="sub">Según la BIME para el alcance analizado. Las autoridades superiores (Ministerio, Secretarías, Subsecretarías y unidades con ese rango) y las unidades de tipo especial (Cuerpo AG, Consejos, Comisiones, etc.) se cuentan aparte, igual que en el cuadro de unidades ADP+UAI.</p>';
     h += '<div class="stats">' + stat(c.unidades, 'Unidades (ADP + UAI)') + stat(sust, 'Sustantivas · ' + pct(sust)) + stat(apoyo + control, 'Apoyo + Control · ' + pct(apoyo + control)) + stat(apoyo, 'Apoyo') + stat(control, 'Control') + stat(c.autoridades.length, 'Autoridades superiores') + stat(c.especiales.length, 'Unidades de tipo especial') + '</div>';
     const jers = Object.keys(c.porJer).sort((a, b) => c.porJer[b] - c.porJer[a]);
     const clases = Object.keys(cl).sort();
@@ -525,6 +527,10 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
       '<tr class="tot"><td>Total</td>' + clases.map(x => '<td class="num">' + cl[x] + '</td>').join('') + '<td class="num">' + c.unidades + '</td></tr></tbody></table></div></div>';
     h += '<div><h3 class="sec">Autoridades superiores y unidades especiales</h3><div class="tbl"><table><thead><tr><th>Unidad</th><th>Jerarquía</th><th>Clase</th></tr></thead><tbody>' +
       c.autoridades.slice().sort((a, b) => (+a.nivel || 99) - (+b.nivel || 99)).concat(c.especiales).map(u => '<tr><td>' + esc(u.unidad) + '</td><td>' + esc(clean(u.tipo) || u.jerarquia) + '</td><td>' + esc(u.clase) + '</td></tr>').join('') + '</tbody></table></div></div></div>';
+    const tabla = (tit, o, nota) => { const ks = Object.keys(o || {}).sort((a, b) => o[b] - o[a]); if (!ks.length) return ''; const t = ks.reduce((a, k) => a + o[k], 0);
+      return '<div><h3 class="sec">' + esc(tit) + '</h3>' + (nota ? '<p class="sub">' + esc(nota) + '</p>' : '') + '<div class="tbl"><table><thead><tr><th>Valor</th><th class="num">Unidades</th><th class="num">%</th></tr></thead><tbody>' + ks.map(k => '<tr><td>' + esc(k) + '</td><td class="num">' + o[k] + '</td><td class="num">' + Math.round(o[k] * 100 / t) + '%</td></tr>').join('') + '<tr class="tot"><td>Total</td><td class="num">' + t + '</td><td></td></tr></tbody></table></div></div>'; };
+    h += '<div class="cols2">' + tabla('Rango y jerarquía (columna BJ)', c.porRyj, 'Es la columna que se usa para el conteo por rango.') + tabla('Escalafón (columna BF)', c.porEsc, 'SINEP lleva función ejecutiva; Autoridad Superior del PEN y Cargo Fuera de Nivel no.') + '</div>';
+    h += '<div class="cols2">' + tabla('Función ejecutiva (columna BM)', c.porFE, 'Solo para el escalafón SINEP; «sin F.E.» marca unidades SINEP sin función ejecutiva cargada.') + '<div></div></div>';
     const sups = Object.keys(c.porSuperior);
     h += '<h3 class="sec">Unidades por autoridad superior (columna unidadsuperior)</h3><div class="tbl"><table><thead><tr><th>Autoridad superior</th>' + jers.map(j => '<th class="num">' + esc(j) + '</th>').join('') + '<th class="num">Total</th></tr></thead><tbody>' +
       sups.map(s => { const o = c.porSuperior[s]; const t = Object.values(o).reduce((a, b) => a + b, 0); return '<tr><td>' + esc(s) + '</td>' + jers.map(j => '<td class="num">' + (o[j] || '') + '</td>').join('') + '<td class="num">' + t + '</td></tr>'; }).join('') +
@@ -610,7 +616,10 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
     return { tool: 'ver', titulo: 'Verificación contra la BIME · ' + root, organismo: root, archivos: g.ppts.map(p => p.name).concat(S.bimeName ? ['BIME: ' + S.bimeName] : []),
       clave: 'ver|' + g.ppts.map(p => p.name).join('|') + '|' + (r.root ? r.root.id : '') + '|' + S.bimeName,
       kpis: [['Correctas', sm.ok], ['Dependencia', sm.dependencia], ['Denominación', sm.denominacion], ['En PPT y no en BIME', sm.sobrantes], ['En BIME y no en PPT', sm.faltantes], ['Rango gráfico', sm.rango], ['Normas no citadas', sm.normasNoCitadas]],
-      secciones: [tab('Observaciones', sh.Observaciones), tab('Faltantes', sh.Faltantes), { titulo: 'Cantidades', cols: ['Concepto', 'Cantidad'], filas: sh.Cantidades.filter(x => x.length === 2) }].concat(off.length ? [{ titulo: 'Controles desactivados por el administrador', texto: off.join(', ') }] : []) };
+      fuente: 'Organigrama en PowerPoint (lectura de NEXO) y BIME' + (S.bimeName ? ' (' + S.bimeName + ')' : ''),
+      secciones: [(function () { const c = r.counts, cl = c.porClase, s1 = cl['Sustantiva'] || 0, ac = (cl['Apoyo'] || 0) + (cl['Control'] || 0), t = c.unidades || 1, o = x => Object.entries(x || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · ');
+        return { titulo: 'Naturaleza de las unidades (criterio 70/30) · fuente: BIME', cols: ['Concepto', 'Unidades', '%'], filas: [['Sustantivas', s1, Math.round(s1 * 100 / t) + '%'], ['Apoyo + Control', ac, Math.round(ac * 100 / t) + '%'], ['Apoyo', cl['Apoyo'] || 0, Math.round((cl['Apoyo'] || 0) * 100 / t) + '%'], ['Control', cl['Control'] || 0, Math.round((cl['Control'] || 0) * 100 / t) + '%'], ['Total (ADP + UAI)', c.unidades, '100%']],
+          nota: (s1 * 100 / t >= 70 ? 'Cumple el criterio 70/30.' : 'No alcanza el 70% de unidades sustantivas.') + (o(c.porRyj) ? ' Rango y jerarquía (BJ): ' + o(c.porRyj) + '.' : '') + (o(c.porEsc) ? ' Escalafón (BF): ' + o(c.porEsc) + '.' : '') + (o(c.porFE) ? ' F.E. (BM): ' + o(c.porFE) + '.' : '') }; })(), tab('Observaciones', sh.Observaciones), tab('Faltantes', sh.Faltantes), { titulo: 'Cantidades', cols: ['Concepto', 'Cantidad'], filas: sh.Cantidades.filter(x => x.length === 2) }].concat(off.length ? [{ titulo: 'Controles desactivados por el administrador', texto: off.join(', ') }] : []) };
   }
   // ---------- comparar cortes ----------
   const C = { old: null, nu: null, res: null };
@@ -711,6 +720,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
 })();
 </script>
 <script>(function(){var emb=/embed=1/.test(location.search);if(emb){var h=document.querySelector('header.top');if(h)h.style.display='none';var n=document.querySelector('nav.modes');if(n)n.style.display='none';}
-var m=/cortes/.test(location.hash)?'cortes':'verif';var b=document.querySelector('button.mode[data-mode="'+m+'"]');if(b&&b.getAttribute('aria-selected')!=='true')setTimeout(function(){b.click()},0);})();</script>
+if(!window.__NXADM){var bc=document.querySelector('button.mode[data-mode="cortes"]');if(bc)bc.remove();var mc=document.getElementById("mode-cortes");if(mc){mc.hidden=true;mc.style.display="none";}}
+var m=/cortes/.test(location.hash)&&window.__NXADM?'cortes':'verif';var b=document.querySelector('button.mode[data-mode="'+m+'"]');if(b&&b.getAttribute('aria-selected')!=='true')setTimeout(function(){b.click()},0);})();</script>
 </body>
 </html>
