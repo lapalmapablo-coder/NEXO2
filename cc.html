@@ -212,6 +212,11 @@ header{background:#fff!important;color:var(--azul)!important;border-bottom:3px s
 #btnImprimir{display:none!important}
 h2,.doc h2,.cabecera-informe .org h2{font-family:Lora,Georgia,serif}
 footer{display:none}
+.barra-corr{background:#F3FAFB;border:1px solid #BFE3E8;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:13.5px;display:flex;flex-direction:column;gap:8px}
+.barra-corr .acc{display:flex;gap:8px;flex-wrap:wrap}.barra-corr .btn{padding:6px 12px;font-size:13px}
+.autorizar{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12.5px;color:#1E4B6E;background:#F3FAFB;border:1px dashed #9BCFD7;border-radius:8px;padding:6px 9px;cursor:pointer}
+.autorizar span{display:block;color:#4A6377;margin-left:4px;flex:1}.autorizar.si{background:#E3F4E8;border-color:#7CC08F;border-style:solid}.autorizar input{margin-top:2px}
+.corr-res{background:#E9F6EC;border:1px solid #9FD3AE;border-radius:8px;padding:10px 12px;margin-top:4px}.corr-res.con-fallas{background:#FFF7E6;border-color:#F0C674}.corr-res ul{margin:6px 0 8px 18px;padding:0}
 </style>
 </head>
 <body>
@@ -420,6 +425,62 @@ function problemasTexto(t) {
   return p;
 }
 
+
+/* ------------------------------------------------------------------ Ortografía: tildes */
+/* Diccionario de palabras frecuentes en las estructuras de la APN, con su tilde. Las marcadas con * se corrigen solo en
+   mayúscula sostenida (en minúscula pueden ser verbos sin tilde: «publica», «tramite», «transito», «practica»…). */
+const TILDES_LISTA = `ÁREA ÁREAS SECRETARÍA SECRETARÍAS SUBSECRETARÍA SUBSECRETARÍAS ECONOMÍA ECONOMÍAS AUDITORÍA AUDITORÍAS ASESORÍA ASESORÍAS
+CONTADURÍA TESORERÍA PROCURADURÍA DEFENSORÍA ESCRIBANÍA INGENIERÍA TECNOLOGÍA TECNOLOGÍAS ENERGÍA ENERGÍAS BIOENERGÍA MINERÍA GANADERÍA
+CONSULTORÍA METODOLOGÍA METODOLOGÍAS BIOTECNOLOGÍA PESQUERÍA FISCALÍA FISCALÍAS COMISARÍA VEEDURÍA HIDROVÍA HIDROVÍAS AUTOVÍA CIUDADANÍA
+SOBERANÍA CATEGORÍA CATEGORÍAS GARANTÍA GARANTÍAS COMPAÑÍA CARTOGRAFÍA GEOGRAFÍA FOTOGRAFÍA GUÍA GUÍAS VÍA VÍAS DÍA DÍAS PAÍS PAÍSES RÍO RÍOS
+JURÍDICO JURÍDICOS JURÍDICA JURÍDICAS TÉCNICO TÉCNICOS TÉCNICA TÉCNICAS ECONÓMICO ECONÓMICOS ECONÓMICA ECONÓMICAS POLÍTICA POLÍTICAS POLÍTICO POLÍTICOS
+ESTADÍSTICA ESTADÍSTICAS ESTADÍSTICO ESTADÍSTICOS LOGÍSTICA LOGÍSTICO INFORMÁTICA INFORMÁTICO INFORMÁTICOS INFORMÁTICAS ESTRATÉGICO ESTRATÉGICOS
+ESTRATÉGICA ESTRATÉGICAS ANALÍTICO ANALÍTICOS ANALÍTICA ANALÍTICAS MÉTODO MÉTODOS CIENTÍFICO CIENTÍFICOS CIENTÍFICA CIENTÍFICAS ACADÉMICO ACADÉMICA
+ACADÉMICOS ACADÉMICAS HISTÓRICO HISTÓRICA HISTÓRICOS ELÉCTRICO ELÉCTRICA ELÉCTRICOS HIDROELÉCTRICO HIDROELÉCTRICA ENERGÉTICO ENERGÉTICA ENERGÉTICOS
+HÍDRICO HÍDRICOS HÍDRICA HÍDRICAS AGRÍCOLA AGRÍCOLAS VITIVINÍCOLA VITIVINÍCOLAS VITÍCOLA VINÍCOLA FRUTÍCOLA HORTÍCOLA ACUÍCOLA AVÍCOLA APÍCOLA
+ENOLÓGICO ENOLÓGICA ÉTICA ÉTICO ÁMBITO ÁMBITOS ÓRGANO ÓRGANOS DIAGNÓSTICO CATÁLOGO GEOGRÁFICO GEOGRÁFICA DEMOGRÁFICO CARTOGRÁFICO HIDROGRÁFICO
+CLÍNICO CLÍNICA CLÍNICAS QUÍMICO QUÍMICA QUÍMICOS FÍSICO FÍSICA FÍSICOS MATEMÁTICA ARTÍSTICO ARTÍSTICA TURÍSTICO TURÍSTICA ATLÁNTICO PACÍFICO
+ANTÁRTICO ANTÁRTICA ANTÁRTIDA AMÉRICA MARÍTIMO MARÍTIMA MARÍTIMOS AÉREO AÉREA AÉREOS AÉREAS AERONÁUTICA AERONÁUTICO LÍNEA LÍNEAS RÉGIMEN ÍNDICE ÍNDICES
+CARÁCTER GÉNERO GÉNEROS NÚMERO CÓDIGO CÓDIGOS CRÉDITO CRÉDITOS DÉBITO DÉFICIT TUCUMÁN NEUQUÉN CÓRDOBA INTERÉS ÚNICO ÚNICA MÁXIMO MÍNIMO MÍNIMA
+PERIÓDICO DIPLOMÁTICO DIPLOMÁTICA ESPECÍFICO ESPECÍFICA ESPECÍFICOS ESPECÍFICAS SISTEMÁTICO PROGRAMÁTICO PROGRAMÁTICA AUTOMÁTICO TEMÁTICO TEMÁTICA
+DINÁMICO SÍNTESIS ANÁLISIS DIÁLOGO ECOLÓGICO ECOLÓGICA BIOLÓGICO BIOLÓGICA TECNOLÓGICO TECNOLÓGICA TECNOLÓGICOS METEOROLÓGICO GEOLÓGICO
+PSICOLÓGICO PSICOLÓGICA PEDAGÓGICO PEDAGÓGICA FARMACÉUTICO FARMACÉUTICA TERAPÉUTICO GENÉTICO GENÉTICA HIDRÁULICO HIDRÁULICA MECÁNICO MECÁNICA
+ELECTRÓNICO ELECTRÓNICA ELECTRÓNICOS ATÓMICO ATÓMICA ESTÁNDAR ESTÁNDARES MÚSICA ARQUEOLÓGICO PALEONTOLÓGICO CINEMATOGRÁFICO CINEMATOGRÁFICA
+GRÁFICO GRÁFICA FOTOGRÁFICO PERIODÍSTICO TELEFÓNICO TELEFÓNICA FÁRMACO FÁRMACOS CÁMARA CÁMARAS PÓLIZA PÓLIZAS ÉXITO MÉRITO PRÓRROGA ALMACÉN
+DEMOCRÁTICO REPÚBLICA PETRÓLEO GEOTÉRMICA EÓLICA EÓLICO TRÁFICO CÓMPUTO CLIMÁTICO CLIMÁTICA HÁBITAT
+PRÁCTICA* PRÁCTICAS* TRÁNSITO* TRÁMITE* TRÁMITES* PÚBLICO* PÚBLICA* PÚBLICOS* PÚBLICAS* CRÍTICO* CRÍTICA* MÉDICO* MÉDICA* MÉDICOS* MÉDICAS*
+PRÉSTAMO* PRÉSTAMOS* TÉRMINO* TÉRMINOS* LÍMITE* LÍMITES* CATÁLOGOS* CONTINÚA* ÚLTIMO* ÚLTIMA*`;
+const sinAgudo = w => w.normalize("NFD").replace(/́/g, "").normalize("NFC");
+const TILDES = (() => { const m = {}; for (let w of TILDES_LISTA.split(/\s+/)) { if (!w) continue; const soloMay = w.endsWith("*"); w = w.replace("*", ""); m[sinAgudo(w)] = { w, soloMay }; } return m; })();
+/* Forma correcta de una palabra (null si está bien o si no se sabe). */
+function tildeCorrecta(w) {
+  const up = w.normalize("NFC").toUpperCase(), base = sinAgudo(up), mayus = w === up;
+  let ok = null;
+  const d = TILDES[base];
+  if (d && (mayus || !d.soloMay)) ok = d.w;
+  else if (/^[A-ZÑÜ]{3,}[CSX]ION$/.test(base)) ok = base.slice(0, -2) + "ÓN";
+  else if (/[CSX]IÓNES$/.test(up)) ok = up.replace(/IÓNES$/, "IONES");
+  if (!ok || ok === up) return null;
+  if (mayus) return ok;
+  return [...ok].map((c, i) => { const o = [...w][i] || ""; return o && o === o.toLowerCase() ? c.toLowerCase() : c; }).join("");
+}
+/* ¿La palabra es conocida y está bien escrita? */
+function tildeConocidaBien(w) { const up = w.toUpperCase(), base = sinAgudo(up); return (TILDES[base] && TILDES[base].w === up) || (/^[A-ZÑÜ]{3,}[CSX]IÓN$/.test(up)); }
+const RE_PALABRA = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ̀-ͯ]+/g;
+function corregirTildes(texto) {
+  const cambios = [];
+  const t = String(texto || "").normalize("NFC").replace(RE_PALABRA, w => { const c = tildeCorrecta(w); if (c) { cambios.push({ de: w, a: c }); return c; } return w; });
+  return { texto: t, cambios };
+}
+
+/* Corrección de escritura de un renglón (espacios, puntuación, mayúscula sostenida). Las de formato (negrita, fuente) no se corrigen solas. */
+function fixTexto(an, p, probs) {
+  if (p.partes || !probs.some(x => /espacio|mayúscula|coma|puntuación/.test(x))) return null;
+  let t = p.text.replace(/[   ]/g, " ").replace(/ {2,}/g, " ").trim().replace(/\s+([,.;:])/g, "$1").replace(/,(?=[^\s\d])/g, ", ");
+  if (probs.some(x => /mayúscula/.test(x))) t = t.toUpperCase();
+  return t !== p.text ? { archivo: an, p: p.i, de: p.text, a: t, entero: true } : null;
+}
+
 /* ------------------------------------------------------------------ lectura DOCX */
 function wAttr(el, name) { return el ? (el.getAttributeNS(W_NS, name) ?? el.getAttribute("w:" + name)) : null; }
 function hijo(el, ns, name) {
@@ -548,7 +609,7 @@ function leerAnexoTexto(docx, anexo) {
     const tn = norm(t).replace(/:+$/, "").trim().toUpperCase();
     if (RE_ROTULO.test(norm(t))) { rotulos.push(p); continue; } // «ANEXO IIb»: rótulo del bloque, no es parte del encabezado
     if (tn.startsWith("PLANILLA ANEXA")) continue;
-    if (marca.includes(tn)) { if (actual.length) bloques.push(actual); actual = []; continue; }
+    if (marca.includes(tn) || (anexo === "IV" && /^ACCIONES TIPO$/.test(tn))) { if (actual.length) { if (/TIPO$/.test(tn)) actual.tipo = true; bloques.push(actual); } actual = []; continue; }
     if (tn === "ACCIONES" || tn === "RESPONSABILIDAD PRIMARIA") { actual = []; continue; }
     if (negritaTotal(p) || (algoNegrita(p) && esMayus(t))) {
       const prev = actual[actual.length - 1];
@@ -599,15 +660,46 @@ function reconstruirRutas(info, padresConocidos) {
         else if (ini === 0) motivo = anterior ? `Es la primera unidad que depende de «${limpia[1]}» y la unidad anterior («${anterior}») depende de otra autoridad: al cambiar de Secretaría (o autoridad equivalente) se vuelve al formato completo, desde «${limpia[0]}».` : `Primera unidad del anexo: va con el formato completo, desde «${limpia[0]}».`;
         else motivo = `Es la primera unidad que depende de «${limpia[ini + 1]}», y la unidad anterior («${anterior}») está en otra rama de «${debe[0]}». Por eso el encabezado debe arrancar en «${debe[0]}» y mencionar la nueva autoridad.`;
         estilo.push({ sev: "Advertencia", unidad, problema: mas ? "Encabezado más extenso de lo necesario" : "Encabezado sin la autoridad que corresponde",
-          detalle: motivo, esperado: debe.join("\n"), encontrado: dice.join("\n"), lineas: true, ubic, buscar: debe.join("\n"), orden: b[0].i, pag });
+          detalle: motivo, esperado: debe.join("\n"), encontrado: dice.join("\n"), lineas: true, ubic, buscar: debe.join("\n"), orden: b[0].i, pag,
+          fixRen: b.some(p => p.partes) ? null : (mas && dice.slice(dice.length - debe.length).join("|") === debe.join("|") ? { tipo: "borrar", ps: b.slice(0, dice.length - debe.length).map(p => p.i), desc: "Quitar del encabezado: " + dice.slice(0, dice.length - debe.length).join(" / ") }
+            : (!mas && debe.slice(debe.length - dice.length).join("|") === dice.join("|") ? { tipo: "insertar", antes: b[0].i, lineas: debe.slice(0, debe.length - dice.length), desc: "Agregar al comienzo del encabezado: " + debe.slice(0, debe.length - dice.length).join(" / ") } : null)) });
       }
     }
     pila = limpia;
+    /* «ACCIONES TIPO»: un encabezado puede nombrar varias unidades hermanas («COORDINACIÓN REGIONAL NEA - COORDINACIÓN REGIONAL NOA - …») */
+    const varias = partirVarias(unidad);
+    if (varias.length > 1) {
+      for (const nv of varias) unidades.push({ nombre: nv, crudo: b[b.length - 1].text, ruta: limpia.slice(0, -1).concat(nv), padre: limpia.length > 1 ? limpia[limpia.length - 2] : null,
+        parrafo: b[b.length - 1], renglones: b, anterior, pag: b[b.length - 1].pag, num: unidades.length + 1, tipo: true, grupo: varias });
+      anterior = varias[varias.length - 1];
+      continue;
+    }
     unidades.push({ nombre: unidad, crudo: b[b.length - 1].text, ruta: limpia, padre: limpia.length > 1 ? limpia[limpia.length - 2] : null,
       parrafo: b[b.length - 1], renglones: b, anterior, pag: b[b.length - 1].pag, num: unidades.length + 1 });
     anterior = unidad;
   }
   return { unidades, estilo };
+}
+
+
+/* Varias unidades en un mismo renglón, separadas por guiones («COORDINACIÓN REGIONAL NEA - COORDINACIÓN REGIONAL NOA -COORDINACIÓN REGIONAL CUYO»). */
+function partirVarias(t) {
+  const partes = norm(t).split(/\s*[-–—]\s*(?=(?:EX\s+)?(?:DIRECCI[ÓO]N|COORDINACI[ÓO]N|SUPERVISI[ÓO]N|RESPONSABLE|UNIDAD|GERENCIA|SUBGERENCIA|DEPARTAMENTO|[ÁA]REA|DIVISI[ÓO]N|OFICINA|AGENCIA|DELEGACI[ÓO]N)\b)/i).map(norm).filter(Boolean);
+  return partes.length > 1 && partes.every(p => RE_INICIO_UNIDAD.test(p)) ? partes : [t];
+}
+/* Organismo descentralizado: el renglón que sigue a la línea de dependencia (Ministerio, Secretaría…) en la primera ruta. */
+const RE_ORGANISMO = /^(INSTITUTO|ENTE|ORGANISMO|AGENCIA|ADMINISTRACI[ÓO]N|SERVICIO|COMISI[ÓO]N|AUTORIDAD|CONSEJO|FONDO|BANCO|CAJA|TRIBUNAL|SUPERINTENDENCIA|DIRECCI[ÓO]N NACIONAL DE VIALIDAD|OFICINA|REGISTRO|CENTRO|INSTITUCI[ÓO]N|CORPORACI[ÓO]N|PARQUES|BIBLIOTECA|MUSEO|TEATRO|HOSPITAL|UNIVERSIDAD|SINDICATURA|PROCURACI[ÓO]N|DEFENSOR[ÍI]A|LOTER[ÍI]A|CASA DE MONEDA|ARMADA|POLIC[ÍI]A|GENDARMER[ÍI]A|PREFECTURA|ESTADO MAYOR)/;
+function buscarOrganismo(unidades, nombresUnidad, extras) {
+  for (const u of unidades) {
+    const r = u.ruta;
+    if (!r.length || !/^(MINISTERIO|JEFATURA|SECRETAR[ÍI]A GENERAL|VICEJEFATURA)/.test(r[0].toUpperCase())) continue;
+    let k = 0; while (k < r.length - 1 && esAutoridad(r[k])) k++;
+    if (k === 0 || k >= r.length - 1) continue;
+    const x = r[k];
+    if (nombresUnidad.includes(x)) continue;
+    if (RE_ORGANISMO.test(norm(x).toUpperCase()) || extras.has(clave(x))) return { nombre: x, dependencia: r.slice(0, k) };
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------ lectura PPTX (organigramas) */
@@ -988,7 +1080,13 @@ function detalleAcento(a, b) {
     dif.push({ t: !A[i].m ? `${letra}: no lleva tilde y tiene ${mb}` : !B[i].m ? `${letra}: falta la ${ma}` : `${letra}: debe ir ${ma} y tiene ${mb}` });
   }
   if (!dif.length) return "acento o puntuación";
-  return (dif.every(d => d.signo) ? "signo distinto: " : "acento distinto: ") + dif.map(d => d.t).join("; ");
+  /* Ortografía: se dice cuál de las dos está bien escrita, no se toma la referencia como correcta por ser referencia */
+  const ka = corregirTildes(norm(a)), kb = corregirTildes(norm(b)), A_ = norm(a).toUpperCase(), B_ = norm(b).toUpperCase();
+  if (ka.cambios.length && !kb.cambios.length && ka.texto.toUpperCase() === B_) return `la referencia está mal escrita: lo correcto es «${B_}», con tilde. Hay que corregir la referencia, no este texto`;
+  if (kb.cambios.length && !ka.cambios.length && kb.texto.toUpperCase() === A_) return `falta la tilde: debe decir «${A_}»`;
+  if (ka.cambios.length && kb.cambios.length && ka.texto.toUpperCase() === kb.texto.toUpperCase()) return `las dos formas están mal escritas: lo correcto es «${ka.texto.toUpperCase()}»`;
+  if (dif.every(d => d.signo)) return "signo distinto: " + dif.map(d => d.t).join("; ");
+  return "difieren en la tilde (" + dif.map(d => d.t.replace(/: no lleva tilde y tiene .*$/, "")).join("; ") + "): verificar cuál es la correcta";
 }
 function explicarDiferencia(ref, otro) {
   if (ref === otro) return "idénticas";
@@ -997,7 +1095,7 @@ function explicarDiferencia(ref, otro) {
   const a = norm(ref).split(" "), b = norm(otro).split(" ");
   const ops = opsPalabras(a, b), partes = [];
   for (const o of ops) {
-    if (o.tipo === "cambia") partes.push(`«${o.a}» → «${o.b}» (${clave(o.a) === clave(o.b) ? detalleAcento(o.a, o.b) : "palabra distinta"})`);
+    if (o.tipo === "cambia") partes.push(`dice «${o.b}» y debe decir «${o.a}» (${clave(o.a) === clave(o.b) ? detalleAcento(o.a, o.b) : "palabra distinta"})`);
     else if (o.tipo === "falta") partes.push(`falta «${o.a}»`);
     else if (o.tipo === "sobra") partes.push(`sobra «${o.b}»`);
   }
@@ -1082,6 +1180,11 @@ async function ejecutarControl(archivos, modo) {
   const anexoDe = n => nII.includes(n) ? "II" : (nIV.includes(n) ? "IV" : null);
   const autoridades = [];
   for (const u of uII.concat(uIV)) for (const x of u.ruta.slice(0, -1)) if (esAutoridad(x) && !autoridades.includes(x)) autoridades.push(x);
+  /* Organismo: es la raíz de la estructura. El Ministerio y la Secretaría que lo preceden son su línea de dependencia, no unidades. */
+  const extrasOrg = new Set(orgI.concat(orgIII).filter(c => !c.padre).map(c => clave(c.nombre)));
+  if (has.V) for (const p of dV.paras.slice(0, 12)) if (p.align === 1 && norm(p.text) && !esAutoridad(p.text)) extrasOrg.add(clave(p.text));
+  const ORG = buscarOrganismo(uII.concat(uIV), nII.concat(nIV), extrasOrg);
+  const esOrg = x => !!ORG && clave(x) === clave(ORG.nombre);
 
   /* --- 0. Rótulos de bloque («ANEXO IIb»): ANEXO y número romano en mayúscula, inciso en minúscula; el Anexo V sin inciso */
   const rotulosVistos = new Set();
@@ -1091,7 +1194,7 @@ async function ejecutarControl(archivos, modo) {
     rotulosVistos.add(an + t);
     add({ archivo: an, categoria: "Formato de encabezamiento", unidad: t, problema: "Rótulo del anexo mal escrito",
       detalle: ok.endsWith(" V") ? "El Anexo V va sin inciso: «ANEXO V»." : "«ANEXO» y el número romano van en mayúscula; el inciso (a, b, c…) va en minúscula.",
-      esperado: ok, encontrado: t, entero: true, ubic, buscar: t, orden });
+      esperado: ok, encontrado: t, entero: true, ubic, buscar: t, orden, fix: an === "I" || an === "III" ? { archivo: an, diap: Math.round(orden / 1000), contiene: texto, de: texto, a: ok } : { archivo: an, p: orden, de: texto, a: ok } });
   };
   for (const [an, raw] of [["II", rawII], ["IV", rawIV]]) for (const p of raw.rotulos) controlRotulo(an, p.text, "Rótulo de bloque", p.i);
   for (const [an, pp] of [["I", pI], ["III", pIII]]) for (const sl of pp.slides) if (sl.rotulo) controlRotulo(an, sl.rotulo, `Diapositiva ${sl.n}`, sl.n * 1000);
@@ -1099,7 +1202,7 @@ async function ejecutarControl(archivos, modo) {
 
   /* --- 1. Anexos II y IV: formato de denominaciones y regla de rutas */
   for (const [an, r, raw] of [["II", rII, rawII], ["IV", rIV, rawIV]]) {
-    for (const e of r.estilo) add(Object.assign({ archivo: an, categoria: "Formato de encabezamiento" }, e));
+    for (const e of r.estilo) add(Object.assign({ archivo: an, categoria: "Formato de encabezamiento" }, e, e.fixRen ? { fix: Object.assign({ archivo: an }, e.fixRen) } : {}));
     const cuenta = {};
     for (const u of r.unidades) cuenta[u.nombre] = (cuenta[u.nombre] || 0) + 1;
     for (const [n, k] of Object.entries(cuenta)) if (k > 1) add({ archivo: an, categoria: "Unidades", unidad: n, problema: "Unidad repetida", detalle: `La unidad figura ${k} veces en el Anexo ${an}.`, buscar: n });
@@ -1115,19 +1218,20 @@ async function ejecutarControl(archivos, modo) {
           unidad: norm(p.text), problema: probs.map(x => x[0].toUpperCase() + x.slice(1)).join(" · "),
           detalle: esUnidad ? "En la denominación de la unidad." : `En un renglón de la ruta de «${u.nombre}».`,
           esperado: probs.some(x => /mayúscula/.test(x)) ? norm(p.text).toUpperCase() : norm(p.text), encontrado: p.text.replace(/\u00a0/g, "⍽"),
-          ubic: `Encabezado de «${u.nombre}»`, buscar: norm(p.text), orden: p.i });
+          ubic: `Encabezado de «${u.nombre}»`, buscar: norm(p.text), orden: p.i, fix: fixTexto(an, p, probs) });
       });
     }
   }
   /* rutas del Anexo IV: deben usar las denominaciones exactas del Anexo II / autoridades */
   const vistosRuta = new Set();
   if (has.II) for (const u of uIV) for (const x of u.ruta.slice(0, -1)) {
-    if (esAutoridad(x) || nII.includes(x) || nIV.includes(x) || vistosRuta.has(x)) continue;
+    if (esAutoridad(x) || esOrg(x) || nII.includes(x) || nIV.includes(x) || vistosRuta.has(x)) continue;
     vistosRuta.add(x);
     const [ref] = emparejar(x, nII.concat(nIV, autoridades));
     add({ archivo: "IV", categoria: "Denominación", unidad: ref || x, problema: ref ? "Denominación distinta en la ruta" : "Unidad de la ruta inexistente",
       detalle: ref ? `En la ruta de «${u.nombre}» figura con otro nombre: ${explicarDiferencia(ref, x)}.` : `En la ruta de «${u.nombre}» figura «${x}», que no existe en los Anexos II ni IV.`,
-      esperado: ref || "", encontrado: x, ubic: `Encabezado de «${u.nombre}»` + (ref && unidadRef[ref] ? ` · referencia: Anexo ${anexoDe(ref)}, unidad N.º ${unidadRef[ref].num}` : ""), buscar: x, orden: u.parrafo.i });
+      esperado: ref || "", encontrado: x, ubic: `Encabezado de «${u.nombre}»` + (ref && unidadRef[ref] ? ` · referencia: Anexo ${anexoDe(ref)}, unidad N.º ${unidadRef[ref].num}` : ""), buscar: x, orden: u.parrafo.i,
+      fix: ref ? (() => { const p = u.renglones.find(q => norm(q.text) === x); return p && !p.partes ? { archivo: "IV", p: p.i, de: p.text.trim(), a: ref } : null; })() : null });
   }
 
   /* --- 2. Organigramas vs anexos */
@@ -1137,6 +1241,7 @@ async function ejecutarControl(archivos, modo) {
     for (const c of org) {
       const n = c.nombre;
       if (/^(MINISTERIO|JEFATURA DE GABINETE)/.test(n.toUpperCase())) continue;
+      if (esOrg(n) || (ORG && ORG.dependencia.some(d => clave(d) === clave(n)))) continue; // el organismo y su línea de dependencia
       // sin el Anexo II, las unidades de primer nivel que el Anexo III muestra como contexto no se pueden controlar: se omiten
       if (anOrg === "III" && !has.II && ["DN / DG", "D1NOP", "UAI", "Auditoría Interna Adjunta"].includes(rangoPorRiel(c)) && !["exacta", "espacios"].includes(emparejar(n, refNombres)[1])) continue;
       let [ref, tipo] = emparejar(n, refNombres);
@@ -1150,7 +1255,8 @@ async function ejecutarControl(archivos, modo) {
         const r = tipo ? ref : cref;
         if (tipo) (presentes[r] ||= []).push(c);
         add({ archivo: anOrg, categoria: "Denominación", unidad: r, problema: "Denominación distinta a la del Anexo " + (anexoDe(r) || "II/IV"),
-          detalle: explicarDiferencia(r, n) + ".", esperado: r, encontrado: n, ubic: ubic + (unidadRef[r] ? ` · referencia: Anexo ${anexoDe(r)}, unidad N.º ${unidadRef[r].num}` : ""), buscar: n, orden: ord });
+          detalle: explicarDiferencia(r, n) + ".", esperado: r, encontrado: n, ubic: ubic + (unidadRef[r] ? ` · referencia: Anexo ${anexoDe(r)}, unidad N.º ${unidadRef[r].num}` : ""), buscar: n, orden: ord,
+          fix: { archivo: anOrg, diap: c.diapositiva, caja: c.crudo, de: n, a: r } });
       } else {
         if (esAutoridad(n) || rangoPorRiel(c) === "Autoridad") add({ archivo: anOrg, categoria: "Denominación", unidad: n, problema: "Autoridad superior sin correlato",
           detalle: "No coincide con ninguna autoridad de las rutas de los Anexos II y IV.", encontrado: n, ubic, buscar: n, orden: ord });
@@ -1285,9 +1391,11 @@ async function ejecutarControl(archivos, modo) {
     if (tipo && !exacta) {
       add({ archivo: "V", categoria: "Denominación", unidad: ref, problema: "Denominación distinta a la de los anexos" + (rep ? " (palabra repetida)" : ""),
         detalle: explicarDiferencia(ref, n) + (rep ? ` — «${rep[2]} ${rep[2]}» repetido, probablemente al partir el renglón.` : "."), esperado: ref, encontrado: n,
-        ubic: ubic + (unidadRef[ref] ? ` · referencia: Anexo ${anexoDe(ref)}, unidad N.º ${unidadRef[ref].num}` : ""), buscar: n.split(" ").slice(0, 6).join(" "), orden: e.p.i });
+        ubic: ubic + (unidadRef[ref] ? ` · referencia: Anexo ${anexoDe(ref)}, unidad N.º ${unidadRef[ref].num}` : ""), buscar: n.split(" ").slice(0, 6).join(" "), orden: e.p.i,
+        fix: e.partido ? null : { archivo: "V", p: e.p.i, de: n, a: ref } });
     } else if (rep) add({ archivo: "V", categoria: "Denominación", unidad: n, problema: "Palabra repetida", detalle: `«${rep[2]} ${rep[2]}», probablemente al partir el renglón.`,
-      esperado: n.replace(rep[2] + " " + rep[2], rep[2]), encontrado: n, ubic, buscar: rep[2] + " " + rep[2], orden: e.p.i });
+      esperado: n.replace(rep[2] + " " + rep[2], rep[2]), encontrado: n, ubic, buscar: rep[2] + " " + rep[2], orden: e.p.i,
+      fix: e.partido ? null : { archivo: "V", p: e.p.i, de: rep[2] + " " + rep[2], a: rep[2] } });
     if (!e.referencia && e.ref && !e.ex && e.seccion !== "Derogaciones") {
       const pr = padreRef[e.ref];
       if (textoCompleto && padreNFE && pr && clave(padreNFE) !== clave(pr)) add({ sev: "Advertencia", archivo: "V", categoria: "Dependencia", unidad: e.ref, problema: "Ruta distinta a la de los anexos",
@@ -1313,13 +1421,21 @@ async function ejecutarControl(archivos, modo) {
 
   /* unidades de II/IV sin nivel en el NFE */
   const ramas = [];
-  for (const u of uII.concat(uIV)) if (u.ruta.length > 1 && !ramas.includes(u.ruta[1])) ramas.push(u.ruta[1]);
+  /* la rama es el primer nivel debajo del organismo (o del Ministerio); dos formas de escribir la misma autoridad son la misma rama */
+  const nivelRama = r => { const k = ORG ? r.findIndex(esOrg) : 0; return k >= 0 && r.length > k + 1 ? clave(r[k + 1]) : null; };
+  const nombreRama = {};
+  for (const u of uII.concat(uIV)) { const k = nivelRama(u.ruta); if (k && !ramas.includes(k)) { ramas.push(k); nombreRama[k] = u.ruta[(ORG ? u.ruta.findIndex(esOrg) : 0) + 1]; } }
   const ultima = [...E].reverse().find(e => !e.ex);
   let ramaFin = null;
-  if (ultima && ultima.ref) ramaFin = rutaRef[ultima.ref] && rutaRef[ultima.ref].length > 1 ? rutaRef[ultima.ref][1] : (ramas.includes(ultima.ref) ? ultima.ref : null);
+  if (ultima && ultima.ref) ramaFin = rutaRef[ultima.ref] ? nivelRama(rutaRef[ultima.ref]) : (ramas.includes(clave(ultima.ref)) ? clave(ultima.ref) : null);
+  if (ramaFin && !ramas.includes(ramaFin)) ramaFin = null;
+  /* el NFE va por secciones (derogaciones, incorporaciones, homologaciones): solo «termina antes» si faltan ramas enteras al final */
+  const ramasNFE = new Set(E.filter(e => e.ref).map(e => rutaRef[e.ref] ? nivelRama(rutaRef[e.ref]) : clave(e.ref)));
+  const faltanRamas = ramaFin ? ramas.slice(ramas.indexOf(ramaFin) + 1).filter(k => !ramasNFE.has(k)) : [];
+  if (!faltanRamas.length) ramaFin = null;
   if (textoCompleto && ramaFin && ramas.indexOf(ramaFin) < ramas.length - 1)
     add({ sev: "Advertencia", archivo: "V", categoria: "Integridad", unidad: ultima.nombre, problema: "El NFE parece terminar antes de tiempo",
-      detalle: `El último renglón es «${ultima.nombre}» (rama ${ramaFin}). No hay renglones de: ${ramas.slice(ramas.indexOf(ramaFin) + 1).join("; ")}.`, ubic: "Final del documento", buscar: ultima.nombre, orden: 999999 });
+      detalle: `El último renglón es «${ultima.nombre}» (rama ${nombreRama[ramaFin] || ramaFin}). No hay renglones de: ${faltanRamas.map(k => nombreRama[k] || k).join("; ")}.`, ubic: "Final del documento", buscar: ultima.nombre, orden: 999999 });
   const refsNFE = new Set(E.filter(e => e.referencia && !e.ex && e.ref).map(e => e.ref));
   const faltanNFE = !has.V ? [] : universo.filter(n => tipoUnidad(n) !== "UAI" && !conNivel[n]);
   /* Toda unidad de los Anexos II y IV debe figurar en el NFE (aprobación total o parcial). */
@@ -1336,6 +1452,8 @@ async function ejecutarControl(archivos, modo) {
   for (const c of orgPares) {
     const n = norm(c.nombre);
     if (/^MINISTERIO/.test(n.toUpperCase()) || unicosOrg[n]) continue;
+    if (esOrg(n) || (ORG && ORG.dependencia.some(d => clave(d) === clave(n)))) continue;
+    if (tipoUnidad(n) === "UAI") { unicosOrg[n] = "UAI"; continue; } // la UAI se dibuja al costado de la autoridad o del organismo
     const rr = rangoPorRiel(c);
     if (rr === "Autoridad" || (!rr && esAutoridad(n))) continue;
     unicosOrg[n] = rr || rangoPorNombre(n, c.padre && norm(c.padre));
@@ -1388,13 +1506,213 @@ async function ejecutarControl(archivos, modo) {
   for (const c of orgI) revisarRaros("I", c.crudo || c.nombre, `Diapositiva ${c.diapositiva}`, c.diapositiva * 1000);
   for (const c of orgIII) revisarRaros("III", c.crudo || c.nombre, `Diapositiva ${c.diapositiva}`, c.diapositiva * 1000);
 
+  /* --- 6. Autoridades (y organismo) escritas de distintas formas en los anexos */
+  {
+    const occ = {};
+    const anotar = (an, p, txt) => { if (!txt) return; const k = clave(txt); if (!esAutoridad(txt) && !esOrg(txt)) return; (occ[k] ||= []).push({ an, p, t: norm(txt) }); };
+    for (const [an, r] of [["II", rII], ["IV", rIV]]) { const vistos = new Set(); for (const u of r.unidades) for (const p of u.renglones.slice(0, -1)) if (!vistos.has(p.i)) { vistos.add(p.i); anotar(an, p, p.text); } }
+    for (const x of nfe.encabezado) if (x.tipo === "organismo") anotar("V", x.p, x.texto);
+    for (const k in occ) {
+      const formas = {}; for (const o of occ[k]) formas[o.t] = (formas[o.t] || 0) + 1;
+      const lista = Object.entries(formas).sort((a, b) => b[1] - a[1]);
+      if (lista.length < 2) continue;
+      const may = lista[0][1] > lista[1][1] ? lista[0][0] : null;
+      const resumen = lista.map(([f, n]) => `«${f}» (${n} ${n > 1 ? "veces" : "vez"}: ${[...new Set(occ[k].filter(o => o.t === f).map(o => ARCH[o.an]))].join(", ")})`).join(" · ");
+      const vistosF = new Set();
+      for (const o of occ[k]) {
+        if (o.t === may || vistosF.has(o.an + o.t)) continue; vistosF.add(o.an + o.t);
+        add({ sev: "Advertencia", archivo: o.an, categoria: "Denominación", unidad: o.t, problema: "La misma autoridad está escrita de distintas formas",
+          detalle: `Aparece escrita así en los anexos: ${resumen}.` + (may ? ` Se propone la forma que más se repite.` : " Verificar cuál es la denominación oficial."),
+          esperado: may || "", encontrado: o.t, ubic: o.an === "V" ? "Encabezado del NFE" : "Encabezado (línea de dependencia)", buscar: o.t, orden: o.p.i,
+          fix: may && !o.p.partes ? { archivo: o.an, p: o.p.i, de: o.p.text.trim(), a: may } : null });
+      }
+    }
+  }
+  /* --- 7. Tildes: control ortográfico de todo el texto (denominaciones, rutas, acciones, NFE y organigramas) */
+  {
+    const vistos = new Set();
+    const unidadDe = (an, i) => { const us = (an === "II" ? uII : an === "IV" ? uIV : []).filter(u => u.parrafo.i <= i); const u = us[us.length - 1]; return u ? (u.tipo ? norm(u.crudo) : u.nombre) : null; };
+    const nombres = new Set(uII.concat(uIV).flatMap(u => u.renglones.map(p => p.i)));
+    for (const [an, d] of [["II", dII], ["IV", dIV], ["V", dV]]) for (const p of d.paras) {
+      if (!p.text.trim()) continue;
+      const { texto, cambios } = corregirTildes(p.text);
+      if (!cambios.length) continue;
+      const esNombre = an === "V" || nombres.has(p.i) || esMayus(p.text);
+      const u = an === "V" ? null : unidadDe(an, p.i);
+      const lista = [...new Map(cambios.map(c => [c.de + c.a, c])).values()];
+      add({ sev: esNombre ? "Error" : "Advertencia", archivo: an, categoria: "Ortografía", unidad: an === "V" ? norm(p.text).replace(/\s+(I|II|III|IV)$/, "") : (u || norm(p.text).slice(0, 80)),
+        problema: lista.some(c => sinAgudo(c.a) !== c.a) ? "Falta tilde" : "Tilde que sobra",
+        detalle: lista.map(c => `«${c.de}» → «${c.a}»`).join(" · ") + (esNombre ? "." : ` (en el texto${u ? " de la unidad" : ""}, página ${p.pag}).`),
+        esperado: texto.length < 400 ? norm(texto) : "", encontrado: texto.length < 400 ? norm(p.text) : "", ubic: an === "V" ? "NFE" : (esNombre ? "Encabezado" : `Texto de la unidad · página ${p.pag}`),
+        buscar: lista[0].de, orden: p.i, fix: { archivo: an, p: p.i, tipo: "palabras", cambios: lista, desc: lista.map(c => `«${c.de}» → «${c.a}»`).join(", ") } });
+      vistos.add(an + p.i);
+    }
+    const cajasVistas = new Set();
+    for (const [an, org] of [["I", orgI], ["III", orgIII]]) for (const c of org) {
+      const k = an + "|" + c.crudo; if (cajasVistas.has(k)) continue; cajasVistas.add(k);
+      const { cambios } = corregirTildes(c.crudo || c.nombre);
+      if (!cambios.length) continue;
+      const lista = [...new Map(cambios.map(x => [x.de + x.a, x])).values()];
+      add({ sev: "Error", archivo: an, categoria: "Ortografía", unidad: norm(c.nombre), problema: "Falta tilde", detalle: lista.map(x => `«${x.de}» → «${x.a}»`).join(" · ") + ".",
+        esperado: corregirTildes(norm(c.nombre)).texto, encontrado: norm(c.nombre), ubic: `Diapositiva ${c.diapositiva}${c.rotulo ? " · " + c.rotulo : ""}`, buscar: lista[0].de, orden: c.diapositiva * 1000,
+        fix: { archivo: an, diap: c.diapositiva, caja: c.crudo, tipo: "palabras", cambios: lista, desc: lista.map(x => `«${x.de}» → «${x.a}»`).join(", ") } });
+    }
+    /* Si la diferencia con la referencia es solo de tildes y la referencia es la que está mal, la observación no va acá: la corrección se informa en la referencia */
+    for (const h of H) {
+      if (h.categoria !== "Denominación" || !h.esperado || !h.encontrado || h.problema.startsWith("La misma autoridad")) continue;
+      const e = norm(h.esperado).toUpperCase(), f = norm(h.encontrado).toUpperCase();
+      if (e === f || sinAgudo(e) !== sinAgudo(f)) continue;
+      if (corregirTildes(f).texto.toUpperCase() === e && corregirTildes(f).cambios.length) { h.fix = null; h.detalle += " La corrección se puede autorizar en la observación de «Ortografía»."; continue; }
+      if (corregirTildes(f).cambios.length === 0 && corregirTildes(e).cambios.length > 0) {
+        h.sev = "Info"; h.problema = "La tilde falta en la referencia, no acá";
+        h.detalle = `Este texto está bien escrito («${f}»). La que está mal es la denominación de referencia («${e}»): se informa en ese anexo, en «Ortografía».`;
+        h.fix = null; h.esperado = ""; h.encontrado = "";
+      }
+    }
+  }
+
   const SEVO = { Error: 0, Advertencia: 1, Info: 2 };
   H.sort((a, b) => (SEVO[a.sev] - SEVO[b.sev]) || (a.orden - b.orden));
-  return { hallazgos: H, modo, organismo: nfe.organismo || (uII[0] && uII[0].ruta[0]) || "", conteo, inventario, movimientos,
+  return { hallazgos: H, modo, organismo: (ORG && ORG.nombre) || nfe.organismo || (uII[0] && uII[0].ruta[0]) || "", dependenciaOrganismo: ORG ? ORG.dependencia : [], conteo, inventario, movimientos,
     totales: { II: nII.length, IV: nIV.length, I: Object.keys(presI).length, III: Object.keys(presIII).length, cajasI: orgI.length, cajasIII: orgIII.length, nfeConNivel: Object.keys(conNivel).length, nfeRenglones: E.length },
     archivos: Object.fromEntries(Object.entries(archivos).filter(([, f]) => f).map(([k, f]) => [k, f.name])), cargados: has };
 }
 
+
+/* ------------------------------------------------------------------ CORRECCIONES AUTORIZADAS
+   Cambia solo el texto autorizado, dentro del párrafo o del cuadro indicado. El resto del archivo (formato, estilos, imágenes,
+   otros párrafos) queda igual: se reescribe únicamente la parte del documento donde está el texto. */
+const XML_DECL = s => (s.match(/^<\?xml[^>]*\?>\s*/) || [""])[0];
+const serializarXml = (doc, src) => {
+  /* la etiqueta raíz se deja tal cual venía (mismas declaraciones, mismo orden) */
+  const raiz = (src.replace(/^<\?xml[^>]*\?>\s*/, "").match(/^<[^>]+>/) || [""])[0];
+  let out = new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, "");
+  if (raiz) out = out.replace(/^<[^>]+>/, raiz);
+  return XML_DECL(src) + out;
+};
+function segmentosW(cont) {
+  const segs = [];
+  const walk = el => {
+    for (const c of el.childNodes) {
+      if (c.nodeType !== 1) continue;
+      const ln = c.localName;
+      if (ln === "del" || ln === "txbxContent" || ln === "instrText" || ln === "delText" || ln === "pPr" || ln === "rPr") continue;
+      if (ln === "t") segs.push({ node: c, text: c.textContent, ed: true });
+      else if (ln === "tab") segs.push({ text: "\t", ed: false });
+      else if (ln === "br" || ln === "cr") segs.push({ text: "\n", ed: false });
+      else if (ln === "p" && segs.length) { segs.push({ text: "\n", ed: false }); walk(c); }
+      else walk(c);
+    }
+  };
+  walk(cont);
+  return segs;
+}
+function segmentosA(sp) {
+  const segs = [];
+  const ps = [...sp.getElementsByTagNameNS(A_NS, "p")];
+  ps.forEach((p, k) => {
+    if (k) segs.push({ text: "\n", ed: false });
+    for (const c of p.childNodes) {
+      if (c.nodeType !== 1) continue;
+      if (c.localName === "r" || c.localName === "fld") { const t = aEl(c, "t"); if (t) segs.push({ node: t, text: t.textContent, ed: true }); }
+      else if (c.localName === "br") segs.push({ text: "\n", ed: false });
+    }
+  });
+  return segs;
+}
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/* Reemplaza la primera aparición de «de» (tolerando diferencias de espacios y de forma Unicode) por «a». */
+function reemplazarEnSegs(segs, de, a, todas, palabra) {
+  const txt = segs.map(s => s.text).join("");
+  const patron = escRe(norm(de).normalize("NFC")).replace(/ /g, "[\\s\\u00a0\\u2007\\u202f]+");
+  const re = new RegExp((palabra ? "(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])" : "") + patron + (palabra ? "(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])" : ""), "g");
+  const ms = []; let m; while ((m = re.exec(txt))) { ms.push([m.index, m.index + m[0].length]); if (!todas) break; if (!m[0].length) re.lastIndex++; }
+  if (!ms.length) return 0;
+  let n = 0;
+  for (const [s0, e0] of ms.reverse()) { if (aplicarRango(segs, s0, e0, a)) n++; }
+  return n;
+}
+function aplicarRango(segs, s0, e0, a) {
+  let off = 0; const tocados = [];
+  for (const s of segs) { const ini = off, fin = off + s.text.length; off = fin; if (fin > s0 && ini < e0) tocados.push({ s, ini }); }
+  if (!tocados.length || tocados.some(x => !x.s.ed)) return false;
+  tocados.forEach((x, k) => {
+    const s = x.s, t = s.text, a0 = Math.max(0, s0 - x.ini), b0 = Math.min(t.length, e0 - x.ini);
+    const nuevo = k === 0 ? t.slice(0, a0) + a + (tocados.length === 1 ? t.slice(b0) : "") : (k === tocados.length - 1 ? t.slice(b0) : "");
+    s.node.textContent = nuevo; s.text = nuevo;
+    if (/^\s|\s$/.test(nuevo)) s.node.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+  });
+  return true;
+}
+function parrafosDocx(doc) {
+  const body = doc.getElementsByTagNameNS(W_NS, "body")[0], out = [];
+  for (const el of body.childNodes) {
+    if (el.nodeType !== 1) continue;
+    if (el.localName === "p") out.push(el);
+    else if (el.localName === "tbl") for (const tr of el.getElementsByTagNameNS(W_NS, "tr")) if (tr.getElementsByTagNameNS(W_NS, "p").length) out.push(tr);
+  }
+  return out;
+}
+function aplicarFix(segs, f) {
+  if (f.entero) { const full = segs.map(s => s.text).join(""); return norm(full) === norm(f.de) && segs.every(s => s.ed) && aplicarRango(segs, 0, full.length, f.a); }
+  if (f.tipo === "palabras") { let n = 0; for (const c of f.cambios) n += reemplazarEnSegs(segs, c.de, c.a, true, true); return n > 0; }
+  if (f.caja && f.de && norm(f.caja) === norm(f.de) && reemplazarEnSegs(segs, f.caja.replace(/\n/g, " "), f.a)) return true;
+  if (reemplazarEnSegs(segs, f.de, f.a)) return true;
+  /* cuadro de varias líneas: se cambian las palabras que difieren, una por una */
+  const ops = opsPalabras(norm(f.de).split(" "), norm(f.a).split(" "));
+  if (ops.some(o => o.tipo === "falta" || o.tipo === "sobra")) return false;
+  let ok = true; for (const o of ops) if (o.tipo === "cambia") ok = reemplazarEnSegs(segs, o.a, o.b, false, true) > 0 && ok;
+  return ok;
+}
+async function aplicarCorrecciones(file, anexo, fixes) {
+  const zip = await JSZip.loadAsync(file), ok = [], mal = [];
+  if (anexo === "I" || anexo === "III") {
+    const pres = new DOMParser().parseFromString(await zip.file("ppt/presentation.xml").async("string"), "application/xml");
+    const rels = new DOMParser().parseFromString(await zip.file("ppt/_rels/presentation.xml.rels").async("string"), "application/xml");
+    const relMap = {}; for (const r of rels.getElementsByTagName("Relationship")) relMap[r.getAttribute("Id")] = r.getAttribute("Target");
+    const rutas = [...pres.getElementsByTagNameNS(P_NS, "sldId")].map(s => "ppt/" + (relMap[s.getAttributeNS(R_NS, "id") || s.getAttribute("r:id")] || "").replace(/^\/?ppt\//, "").replace(/^\.\//, ""));
+    const porDiap = {}; for (const f of fixes) (porDiap[f.diap] ||= []).push(f);
+    for (const [n, lst] of Object.entries(porDiap)) {
+      const ruta = rutas[n - 1]; if (!ruta || !zip.file(ruta)) { lst.forEach(f => mal.push({ f, motivo: "No se encontró la diapositiva" })); continue; }
+      const src = await zip.file(ruta).async("string"), doc = new DOMParser().parseFromString(src, "application/xml");
+      const sps = [...doc.getElementsByTagNameNS(P_NS, "sp")].filter(sp => sp.getElementsByTagNameNS(A_NS, "t").length);
+      let cambio = false;
+      for (const f of lst) {
+        const ref = f.caja || f.contiene || f.de;
+        const sp = sps.find(sp => norm(segmentosA(sp).map(s => s.text).join("")) === norm(ref)) || (f.contiene ? sps.find(sp => norm(segmentosA(sp).map(s => s.text).join("")).includes(norm(f.contiene))) : null);
+        if (!sp) { mal.push({ f, motivo: "No se encontró el cuadro en la diapositiva " + n }); continue; }
+        if (aplicarFix(segmentosA(sp), f)) { ok.push(f); cambio = true; } else mal.push({ f, motivo: "El texto del cuadro no coincide: corregir a mano" });
+      }
+      if (cambio) zip.file(ruta, serializarXml(doc, src), { createFolders: false });
+    }
+  } else {
+    const ruta = "word/document.xml", src = await zip.file(ruta).async("string"), doc = new DOMParser().parseFromString(src, "application/xml");
+    const P = parrafosDocx(doc), borrar = [], insertar = [];
+    for (const f of fixes) {
+      if (f.tipo === "borrar") { const els = f.ps.map(i => P[i]); if (els.every(e => e && e.localName === "p")) { borrar.push(...els); ok.push(f); } else mal.push({ f, motivo: "No se encontraron los renglones" }); continue; }
+      if (f.tipo === "insertar") { const el = P[f.antes]; if (el && el.localName === "p") { insertar.push({ el, lineas: f.lineas }); ok.push(f); } else mal.push({ f, motivo: "No se encontró el encabezado" }); continue; }
+      const el = P[f.p];
+      if (!el) { mal.push({ f, motivo: "No se encontró el párrafo" }); continue; }
+      if (aplicarFix(segmentosW(el), f)) ok.push(f); else mal.push({ f, motivo: "El texto del párrafo no coincide (¿se editó o tiene control de cambios?): corregir a mano" });
+    }
+    for (const { el, lineas } of insertar) for (const l of lineas) {
+      /* el renglón nuevo copia el formato del primer renglón del encabezado (párrafo y primera letra) */
+      const nuevo = el.cloneNode(true);
+      const runs = [...nuevo.getElementsByTagNameNS(W_NS, "r")], first = runs.find(r => r.getElementsByTagNameNS(W_NS, "t").length);
+      runs.forEach(r => { if (r !== first && r.parentNode) r.parentNode.removeChild(r); });
+      if (!first) continue;
+      [...first.childNodes].forEach(c => { if (c.nodeType === 1 && c.localName !== "rPr" && c.localName !== "t") first.removeChild(c); });
+      [...first.getElementsByTagNameNS(W_NS, "t")].forEach((t, k) => { if (k) t.parentNode.removeChild(t); else t.textContent = l; });
+      for (const x of [...nuevo.getElementsByTagNameNS(W_NS, "bookmarkStart"), ...nuevo.getElementsByTagNameNS(W_NS, "bookmarkEnd")]) x.parentNode.removeChild(x);
+      el.parentNode.insertBefore(nuevo, el);
+    }
+    for (const el of borrar) el.parentNode && el.parentNode.removeChild(el);
+    if (ok.length) zip.file(ruta, serializarXml(doc, src), { createFolders: false });
+  }
+  const blob = ok.length ? await zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: file.type || undefined }) : null;
+  return { blob, aplicadas: ok, fallidas: mal };
+}
+function nombreCorregido(n) { return n.replace(/(\.[^.]+)$/, " (corregido)$1"); }
 
 /* ------------------------------------------------------------------ CONTEO DE ORGANIGRAMAS (consolidado / comentado) */
 const MOVIMIENTOS = [
@@ -1789,6 +2107,51 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
   const archivos = {};
   let modo = "parcial", R = null;
   const hechos = new Set();
+  const autorizadas = new Set();
+  function descFix(h) {
+    const f = h.fix; if (!f) return "";
+    if (f.desc) return f.desc;
+    return `«${String(f.de).replace(/\n/g, " ").trim()}» → «${String(f.a).trim()}»`;
+  }
+  function bajarArchivo(blob, nombre) {
+    if (window.NX && NX.guardar) return NX.guardar(blob, nombre);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; NX.guardar(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), a.download); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function pintarBarraCorr() {
+    let b = document.getElementById("barraCorr");
+    if (!b) { b = document.createElement("div"); b.id = "barraCorr"; b.className = "barra-corr"; $("#listaH").parentNode.insertBefore(b, $("#listaH")); }
+    const corr = R.hallazgos.filter(h => h.fix && R.cargados[h.fix.archivo]);
+    if (!corr.length) { b.innerHTML = ""; b.style.display = "none"; return; }
+    b.style.display = "";
+    const n = [...autorizadas].filter(id => R.hallazgos[id] && R.hallazgos[id].fix).length;
+    b.innerHTML = `<div><b>Correcciones con autorización.</b> ${corr.length} observaciones se pueden corregir solas. La herramienta cambia solo lo que autorices y conserva el resto del archivo tal como se cargó.</div>
+      <div class="acc"><button class="btn btn-borde" id="corrTodas">Autorizar las ${corr.length}</button><button class="btn btn-borde" id="corrTilde">Autorizar solo tildes</button>${n ? `<button class="btn btn-borde" id="corrNinguna">Quitar autorizaciones</button>` : ""}
+      <button class="btn btn-primario" id="corrBajar" ${n ? "" : "disabled"}>Descargar anexos corregidos${n ? " (" + n + ")" : ""}</button></div><div id="corrRes"></div>`;
+    const marcar = f => { R.hallazgos.forEach((h, i) => { if (h.fix && R.cargados[h.fix.archivo] && f(h)) autorizadas.add(i); }); pintarHallazgos(); };
+    $("#corrTodas").onclick = () => marcar(() => true);
+    $("#corrTilde").onclick = () => marcar(h => h.categoria === "Ortografía");
+    if ($("#corrNinguna")) $("#corrNinguna").onclick = () => { autorizadas.clear(); pintarHallazgos(); };
+    $("#corrBajar").onclick = descargarCorregidos;
+  }
+  async function descargarCorregidos() {
+    const btn = $("#corrBajar"); btn.disabled = true; btn.textContent = "Corrigiendo…";
+    const porArch = {};
+    for (const id of autorizadas) { const h = R.hallazgos[id]; if (h && h.fix) (porArch[h.fix.archivo] ||= []).push(Object.assign({ id }, h.fix)); }
+    const res = [], salida = [];
+    for (const [k, fx] of Object.entries(porArch)) {
+      const f = archivos[k]; if (!f) { res.push({ k, aplicadas: [], fallidas: fx.map(f => ({ f, motivo: "El archivo ya no está cargado" })) }); continue; }
+      try { const r = await aplicarCorrecciones(f, k, fx); res.push(Object.assign({ k }, r)); if (r.blob) salida.push({ k, nombre: nombreCorregido(f.name), blob: r.blob, tipo: f.type }); }
+      catch (e) { console.error(e); res.push({ k, aplicadas: [], fallidas: fx.map(f => ({ f, motivo: "No se pudo leer el archivo: " + e.message })) }); }
+    }
+    if (salida.length === 1) bajarArchivo(salida[0].blob, salida[0].nombre);
+    else if (salida.length > 1) { const z = new JSZip(); salida.forEach(s => z.file(s.nombre, s.blob)); bajarArchivo(await z.generateAsync({ type: "blob" }), "Anexos corregidos" + (R.organismo ? " - " + R.organismo.replace(/[\\/:*?"<>|]/g, "") : "") + ".zip"); }
+    const ap = res.reduce((n, r) => n + r.aplicadas.length, 0), fa = res.flatMap(r => r.fallidas.map(x => Object.assign({ k: r.k }, x)));
+    $("#corrRes").innerHTML = `<div class="corr-res ${fa.length ? "con-fallas" : ""}"><b>${ap} correcci${ap === 1 ? "ón aplicada" : "ones aplicadas"}</b> en ${salida.map(s => "«" + esc(s.nombre) + "»").join(", ") || "ningún archivo"}.
+      ${fa.length ? `<div>No se pudieron aplicar ${fa.length}:</div><ul>${fa.map(x => `<li>${esc(ARCH[x.k])}: ${esc(descFix({ fix: x.f }))} — ${esc(x.motivo)}</li>`).join("")}</ul>` : ""}
+      ${salida.length ? `<button class="btn btn-borde" id="corrRecontrolar">Volver a controlar con los anexos corregidos</button>` : ""}</div>`;
+    if ($("#corrRecontrolar")) $("#corrRecontrolar").onclick = () => { salida.forEach(s => { archivos[s.k] = new File([s.blob], s.nombre, { type: s.tipo }); }); autorizadas.clear(); pintarRanuras(); $("#btnEjecutar").click(); };
+    btn.disabled = false; btn.textContent = "Descargar anexos corregidos";
+  }
   const filtro = { sev: new Set(["Error", "Advertencia", "Info"]), archivo: null, texto: "" };
 
   /* ---------------- carga ---------------- */
@@ -1841,7 +2204,7 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
     $("#cargando").classList.remove("oculto");
     await new Promise(r => setTimeout(r, 30));
     try {
-      R = await ejecutarControl(archivos, modo);
+      R = await ejecutarControl(archivos, modo); autorizadas.clear();
       hechos.clear(); filtro.archivo = null; filtro.texto = "";
       mostrarInforme();
     } catch (err) {
@@ -1958,6 +2321,10 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
       try { await navigator.clipboard.writeText(b.dataset.t); } catch (e) { const ta = document.createElement("textarea"); ta.value = b.dataset.t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
       b.classList.add("copiado"); b.querySelector("em").textContent = "Copiado"; setTimeout(() => { b.classList.remove("copiado"); b.querySelector("em").textContent = b.dataset.et; }, 1400);
     }));
+    $("#listaH").querySelectorAll(".autorizar input").forEach(c => c.addEventListener("change", () => {
+      const id = +c.dataset.id; c.checked ? autorizadas.add(id) : autorizadas.delete(id); c.closest(".autorizar").classList.toggle("si", c.checked); pintarBarraCorr();
+    }));
+    pintarBarraCorr();
     $("#listaH").querySelectorAll(".marcar input").forEach(c => c.addEventListener("change", () => {
       c.checked ? hechos.add(c.dataset.key) : hechos.delete(c.dataset.key); c.closest(".hallazgo").classList.toggle("hecho", c.checked);
     }));
@@ -1975,7 +2342,8 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
         ${h.detalle ? `<div class="det">${esc(h.detalle)}</div>` : ""}
         ${bloqueDif(h)}
         ${h.lista ? `<details><summary>Ver las ${h.lista.length} unidades</summary><ul class="lista-u">${h.lista.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
-        <div class="donde">${h.ubic ? `<span class="ubic"><b>Dónde:</b> ${esc(h.ubic)}</span>` : ""}${botonCopiar(h)}</div></div>`);
+        <div class="donde">${h.ubic ? `<span class="ubic"><b>Dónde:</b> ${esc(h.ubic)}</span>` : ""}${botonCopiar(h)}</div>
+        ${h.fix && R.cargados[h.fix.archivo] ? `<label class="autorizar ${autorizadas.has(h.id) ? "si" : ""}"><input type="checkbox" data-id="${h.id}" ${autorizadas.has(h.id) ? "checked" : ""}> Autorizo que la herramienta corrija esto en el ${esc(ARCH[h.fix.archivo])}<span>${esc(descFix(h))}</span></label>` : ""}</div>`);
     // si dos observaciones copian el mismo texto correcto, el botón se muestra una sola vez
     return `<div class="hallazgo ${h0.sev} ${hechos.has(key) ? "hecho" : ""}">
       <div>

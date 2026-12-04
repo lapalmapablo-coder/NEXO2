@@ -53,6 +53,7 @@
         { k: 'Secciones', t: 'Sección correcta en el NFE', d: 'Una incorporación con mención «Ex» corresponde a Homologaciones.', on: true },
         { k: 'Integridad', t: 'NFE completo', d: 'Avisa si el NFE parece terminar antes de recorrer todas las ramas de los anexos.', on: true },
         { k: 'Conteo por rango', t: 'Conteo por rango', d: 'Las cantidades por rango de los organigramas coinciden con las de los Anexos II y IV (error en aprobación total, nota en parcial).', on: true },
+        { k: 'Ortografía', t: 'Tildes', d: 'Palabras terminadas en -CIÓN/-SIÓN y palabras frecuentes de la APN con su tilde, en denominaciones, rutas, acciones, NFE y organigramas. Si la referencia es la que está mal, se informa en la referencia.', on: true },
         { k: 'Caracteres', t: 'Caracteres que se ven iguales pero son otros', d: 'Letras griegas o cirílicas, tildes sueltas o caracteres invisibles que suelen venir de copiar y pegar.', on: true }
       ],
       param: { fuente: 'Arial', tam: 11, fe: { 'DN / DG': 'I', 'D1NOP': 'II', 'D2NOP': 'III', 'Coordinación': 'IV', 'Auditoría Interna Adjunta': 'II', 'Supervisión': 'III', 'Responsable': 'IV' } },
