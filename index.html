@@ -157,11 +157,64 @@ nav button.secb.on{background:color-mix(in srgb,var(--c) 12%,#fff)}
 .pcard ul{margin:0 0 22px;padding-left:20px;color:var(--texto)}.pcard li{margin:3px 0}
 .pgo{min-height:48px;padding:10px 34px;font-size:17px;background:var(--c);border-color:var(--c)}.pgo:hover{filter:brightness(.92);background:var(--c);border-color:var(--c)}
 .pnota{font-size:13px;color:var(--gris);margin:18px 0 0;border-top:1px dashed var(--linea);padding-top:12px}
+/* ---- barra superior con menú (diseño B1) ---- */
+#app{grid-template-columns:1fr!important}
+header{height:auto;min-height:72px;padding:0 max(20px,calc((100% - 2200px)/2));gap:18px;position:relative}
+header::after{content:"";position:absolute;left:clamp(16px,2.2vw,50px);right:clamp(16px,2.2vw,50px);bottom:0;height:1px;background:rgba(255,255,255,.12)}
+header .logo{width:46px;height:46px;border-radius:10px}
+header .nm{margin-right:28px}header .nm b{font-size:24px;letter-spacing:.32em;font-weight:600}
+nav#nav{background:none;border:0;padding:0;overflow:visible;flex-direction:row;align-items:center;gap:6px;margin-right:auto}
+nav#nav button.top{width:auto;color:rgba(255,255,255,.88);background:none;border:0;border-radius:9px;padding:8px 18px;min-height:42px;font-size:16.5px;font-weight:500;gap:6px}
+nav#nav button.top:hover{background:rgba(255,255,255,.08);color:#fff}
+nav#nav button.top.on{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+nav#nav button.top svg{width:15px;height:15px}
+nav .dd{position:relative}
+nav .ddm{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:260px;background:#fff;border:1px solid var(--linea);border-radius:12px;box-shadow:0 14px 40px rgba(10,30,50,.22);padding:6px;z-index:20}
+nav .dd.open .ddm{display:block}
+nav .ddm button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--azul);border-radius:8px;padding:9px 10px;min-height:44px;font-weight:600;font-size:14px;letter-spacing:.03em;text-align:left;box-shadow:none}
+nav .ddm button:hover,nav .ddm button.on{background:var(--fondo)}
+nav .ddm button svg{width:18px;height:18px;flex:none}
+header .who{gap:14px}header .who #whoR{display:none}
+header .who button{background:none;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 20px;min-height:42px;font-size:16px}
+header .who button:hover{background:rgba(255,255,255,.1)}
+header .av{width:44px;height:44px;font-size:15px}
+#whoN{font-size:16.5px}
+/* Inicio */
+.home{min-height:100%;background:var(--fondo);padding-bottom:48px}
+.hband{background:var(--azul);color:#fff;padding:clamp(40px,7vh,110px) 20px 130px;text-align:center}
+.hin{max-width:980px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+.hlogo{width:clamp(96px,8vw,128px);aspect-ratio:1;border-radius:30px;background:rgba(255,255,255,.06);display:grid;place-items:center;margin-bottom:18px}
+.hlogo img{width:68%;height:68%;object-fit:contain}
+.hk{font-size:clamp(12px,1vw,15px);letter-spacing:.2em;color:#8FD3DD;font-weight:600;text-transform:uppercase}
+.hband h1{font-family:Lora,Georgia,serif;font-size:clamp(40px,5.2vw,84px);line-height:1.08;margin:14px 0 16px;font-weight:700;color:#fff}
+.hband p{font-size:clamp(16px,1.35vw,21px);line-height:1.6;color:rgba(255,255,255,.82);max-width:900px;margin:0 0 30px}
+.hbtn{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.hbtn button{min-height:54px;padding:10px 26px;border-radius:12px;font-size:17px;font-weight:600;display:inline-flex;align-items:center;gap:12px}
+.hbtn svg{width:20px;height:20px}
+.hgo{background:#4AA5B3;border:1px solid #4AA5B3;color:var(--azul)}.hgo:hover{background:#5bb5c2;border-color:#5bb5c2}
+.hsec{background:none;border:1px solid rgba(255,255,255,.4);color:#fff}.hsec:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.6)}
+.hcards{margin:-90px auto 0;padding:0 clamp(16px,5vw,90px);display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));max-width:calc(var(--n,3) * 590px);gap:clamp(16px,1.6vw,32px)}
+@media(max-width:900px){.hcards{grid-template-columns:1fr}}
+.hcard{position:relative;text-align:left;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:#fff;border:0;border-top:5px solid var(--c);border-radius:20px;box-shadow:0 12px 34px rgba(16,40,70,.10);padding:clamp(22px,2.4vw,44px);display:flex;color:var(--azul);min-height:0;transition:transform .15s,box-shadow .15s}
+.hcard:hover{transform:translateY(-3px);box-shadow:0 18px 44px rgba(16,40,70,.16);background:#fff}
+.hcard .hic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);margin-bottom:26px}
+.hcard .hic svg{width:30px;height:30px}
+.hcard .fl{position:absolute;top:clamp(26px,2.6vw,48px);right:clamp(26px,2.6vw,48px);width:24px;height:24px;color:var(--c)}
+.hcard h3{font-size:clamp(22px,1.8vw,30px);margin:0 0 14px;color:var(--azul);font-family:inherit;font-weight:700}
+.hcard p{margin:0;color:var(--gris);font-size:clamp(15px,1.15vw,18.5px);line-height:1.6}
+.hadm{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:56px 16px 0}
+.hadm span{letter-spacing:.14em;font-weight:600;color:var(--gris);font-size:15px;text-transform:uppercase;margin-right:12px}
+.hadm button{background:#fff;border:1px solid var(--linea);border-radius:999px;padding:10px 24px;min-height:52px;color:var(--azul);font-size:16.5px;display:inline-flex;align-items:center;gap:10px}
+.hadm button:hover{border-color:var(--gris2);background:#fff}
+.hadm svg{width:20px;height:20px}
 #menuBtn{display:none}
 @media(max-width:860px){
  #app{grid-template-columns:1fr}
- nav{position:fixed;top:60px;bottom:0;left:0;width:270px;z-index:5;transform:translateX(-100%);transition:transform .2s;box-shadow:var(--sombra)}
- nav.open{transform:none}
+ nav#nav{position:fixed;top:72px;left:0;right:0;z-index:15;background:var(--azul);flex-direction:column;align-items:stretch;padding:8px 12px 14px;display:none;margin:0}
+ nav#nav.open{display:flex}
+ nav#nav button.top{justify-content:space-between}
+ nav .ddm{position:static;box-shadow:none;margin:4px 0}
+ header .nm{margin-right:auto}
  #menuBtn{display:inline-flex}
  header .nm span,.who .nmu{display:none}
  .hi{grid-template-columns:1fr}.hi .acts{justify-content:flex-start}
@@ -191,10 +244,10 @@ nav button.secb.on{background:color-mix(in srgb,var(--c) 12%,#fff)}
   <header>
     <button id="menuBtn" aria-label="Abrir menú" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
     <img class="logo" src="logo-nexo.png" alt="NEXO">
-    <div class="nm"><b>NEXO</b><span>Sistema DNDO · Asistencia para el Diseño Organizacional</span></div>
+    <div class="nm" title="Sistema DNDO · Asistencia para el Diseño Organizacional"><b>NEXO</b></div>
+    <nav id="nav" aria-label="Menú principal"></nav>
     <div class="who"><div class="av" id="av"></div><div class="nmu"><div id="whoN" style="font-weight:600"></div><span class="rol" id="whoR"></span></div><button onclick="logout()">Salir</button></div>
   </header>
-  <nav id="nav"></nav>
   <main id="main"><div id="pages"></div><div id="tools" hidden></div></main>
 </div>
 <input type="file" id="fImp" accept=".json" hidden>
@@ -266,9 +319,16 @@ const SECS=[
  {k:'usr',t:'Usuarios',g:'Administración',ok:isAdm,ic:IC.usr},
  {k:'reg',t:'Auditoría',g:'Administración',ok:isAdm,ic:IC.reg}];
 const allowed=k=>{const b=k.split('-')[0];const s=SECS.find(x=>x.k===b);return !!(s&&s.ok())};
-function drawNav(){let g=null,h='';const cur=VIEW.split('-')[0];SECS.filter(s=>s.ok()).forEach(s=>{if(s.g!==g){g=s.g;if(g)h+=`<div class="gr">${esc(g)}</div>`}h+=`<button class="${cur===s.k?'on':''}${s.sec?' secb':''}" style="${s.c?'--c:'+s.c:''}" onclick="go('${s.k}')">${s.sec?`<span class="bdg">${SI[s.k]}</span>`:(s.ic||'<span class="pt"></span>')}<span>${esc(s.t)}</span>${s.lk?'<span class="lk" title="Solo administrador">🔒</span>':''}</button>`});$('#nav').innerHTML=h}
+function drawNav(){const cur=VIEW.split('-')[0],V=SECS.filter(s=>s.ok()),G=[];
+ V.forEach(s=>{const n=s.g&&s.g!=='Registros'?s.g:'';const L=G.find(x=>n&&x.g===n);if(L)L.it.push(s);else G.push({g:n,it:[s]})});
+ const item=s=>`<button role="menuitem" class="${cur===s.k?'on':''}" style="${s.c?'--c:'+s.c:''}" onclick="go('${s.k}')">${s.sec?`<span class="bdg">${SI[s.k]}</span>`:(s.ic||'')}<span>${esc(s.t)}</span></button>`;
+ $('#nav').innerHTML=G.map((x,i)=>x.g&&x.it.length>1?`<div class="dd"><button class="top${x.it.some(s=>s.k===cur)?' on':''}" aria-haspopup="true" aria-expanded="false" onclick="ddTog(this,event)">${esc(x.g)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm" role="menu">${x.it.map(item).join('')}</div></div>`:x.it.map(s=>`<button class="top${cur===s.k?' on':''}" onclick="go('${s.k}')">${esc(s.g==='Herramientas'||s.g==='Administración'?s.t:s.t)}</button>`).join('')).join('')}
+window.ddTog=(b,e)=>{e.stopPropagation();const o=b.getAttribute('aria-expanded')==='true';ddCerrar();if(!o){b.setAttribute('aria-expanded','true');b.parentNode.classList.add('open')}};
+function ddCerrar(){document.querySelectorAll('#nav .dd.open').forEach(d=>{d.classList.remove('open');d.firstElementChild.setAttribute('aria-expanded','false')})}
+document.addEventListener('click',ddCerrar);document.addEventListener('keydown',e=>{if(e.key==='Escape')ddCerrar()});
+function drawNavViejo(){let g=null,h='';const cur=VIEW.split('-')[0];SECS.filter(s=>s.ok()).forEach(s=>{if(s.g!==g){g=s.g;if(g)h+=`<div class="gr">${esc(g)}</div>`}h+=`<button class="${cur===s.k?'on':''}${s.sec?' secb':''}" style="${s.c?'--c:'+s.c:''}" onclick="go('${s.k}')">${s.sec?`<span class="bdg">${SI[s.k]}</span>`:(s.ic||'<span class="pt"></span>')}<span>${esc(s.t)}</span>${s.lk?'<span class="lk" title="Solo administrador">🔒</span>':''}</button>`});$('#nav').innerHTML=h}
 let SUB=null;
-async function go(k,sub){if(!allowed(k))k='inicio';VIEW=k;SUB=sub||null;try{history.replaceState(null,'',k==='inicio'?location.pathname:'#'+k)}catch(e){}$('#nav').classList.remove('open');drawNav();const m=$('#main');m.className='';
+async function go(k,sub){if(!allowed(k))k='inicio';VIEW=k;SUB=sub||null;try{history.replaceState(null,'',k==='inicio'?location.pathname:'#'+k)}catch(e){}$('#nav').classList.remove('open');ddCerrar();drawNav();const m=$('#main');m.className='';
  const TOOL={nexo:['nexo.html','Anexos II y IV'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','Conteo']},P=$('#pages'),T=$('#tools');
  if(TOOL[k]&&!sub&&!T.querySelector(`iframe[data-k="${k}"]`)&&!PVISTA.has(k)){T.hidden=true;P.hidden=false;P.innerHTML=portada(k);m.scrollTop=0;return}
  if(TOOL[k]){/* las secciones quedan abiertas mientras se navega: no se pierde lo cargado */
@@ -291,10 +351,16 @@ const cerrarSec=k=>{PVISTA.delete(k);const f=$('#tools').querySelector(`iframe[d
 window.go=go;
 
 /* ---------- inicio ---------- */
+const HOLA={admin:'Administrador',analista:'Analista'};
+const CARD_TXT={nexo:['Anexos II y IV','Responsabilidades Primarias y Acciones de cada nivel jerárquico.'],cc:['Control cruzado','Cruce entre los Anexos I a IV y el Nomenclador de Funciones Ejecutivas.'],org:['Conteo','Unidades organizativas por nivel jerárquico de la estructura.']};
+const FLECHA='<svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 async function inicio(){
- const lead=isJur()?'Desde ANEXOS II Y IV proponés los cambios a la estructura de '+esc(ME.ministerio||'tu ministerio')+'. La DNDO los revisa y te devuelve cada decisión con su comentario.':'Las herramientas están en el menú de la izquierda.';
- return `<div class="pg"><section class="hero"><img src="logo-nexo.png" alt="NEXO"><div class="tx"><span class="k">Dirección Nacional de Diseño Organizacional</span><h2>Te damos la bienvenida a NEXO</h2><p class="pj">NEXO es una asistencia para el trabajo de análisis de las estructuras organizativas de la Administración Pública Nacional. Ordena la información, controla lo repetitivo y señala lo que conviene mirar, siempre con los criterios de la Dirección. La decisión sigue siendo del analista.</p></div></section>
- <h2 class="hola">Hola, ${esc((ME.nombre||ME.u).split(' ')[0])}.</h2><p class="lead">${lead}</p></div>`}
+ const tools=['nexo','cc','org'].filter(can),nom=HOLA[ME.rol]||esc((ME.nombre||ME.u).split(' ')[0]);
+ const txt='NEXO ordena la información, controla lo repetitivo y señala lo que conviene mirar, siempre con los criterios de la Dirección. La decisión sigue siendo del analista.'+(isJur()?' Desde Anexos II y IV proponés los cambios a la estructura de '+esc(ME.ministerio||'tu ministerio')+'; la DNDO los revisa y te devuelve cada decisión con su comentario.':'');
+ return `<div class="home"><section class="hband"><div class="hin"><span class="hlogo"><img src="logo-nexo.png" alt="NEXO"></span><span class="hk">Dirección Nacional de Diseño Organizacional</span><h1>Hola, ${nom}.</h1><p>${txt}</p>
+ <div class="hbtn">${tools.length?`<button class="hgo" onclick="go('${tools[0]}')">Comenzar un análisis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`:''}${!isJur()?`<button class="hsec" onclick="go('hist')">${IC.hist}Retomar desde el historial</button>`:''}</div></div></section>
+ <div class="hcards" style="--n:${tools.length||1}">${tools.map(k=>`<button class="hcard" style="--c:${({nexo:'var(--rev)',cc:'var(--cc)',org:'var(--ver)'})[k]}" onclick="go('${k}')"><span class="hic">${SI[k]}</span>${FLECHA}<h3>${CARD_TXT[k][0]}</h3><p>${CARD_TXT[k][1]}</p></button>`).join('')}</div>
+ ${isAdm()?`<div class="hadm"><span>Administración</span><button onclick="go('cri')">${IC.cri}Criterios</button><button onclick="go('usr')">${IC.usr}Usuarios</button><button onclick="go('reg')">${IC.reg}Auditoría</button></div>`:''}</div>`}
 const cargarDemo=()=>window.NXDEMO?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='demo-nexo.js';sc.onload=res;sc.onerror=()=>rej(new Error('no se pudo cargar demo-nexo.js'));document.head.appendChild(sc)});
 window.ejCargar=async b=>{b.disabled=true;b.textContent='Cargando…';try{await cargarDemo();const n=await NXDEMO.cargar();cerrarSec('nexo');log('Cargó datos de ejemplo',n+' registros');NX.aviso('Datos de ejemplo cargados: ANEXOS II Y IV y '+n+' registros en el historial.');go('hist')}catch(e){NX.aviso('No se pudieron cargar: '+e.message);b.disabled=false}};
 window.ejQuitar=async b=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Quitar'}},5000);return}try{await cargarDemo();await NXDEMO.quitar();cerrarSec('nexo');log('Quitó los datos de ejemplo');NX.aviso('Datos de ejemplo quitados.');go('hist')}catch(e){NX.aviso('No se pudieron quitar: '+e.message)}};
