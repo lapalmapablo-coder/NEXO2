@@ -16,7 +16,7 @@
    COLOUR and TYPE: paleta de Control Cruzado (16324F, F4F7FA, 00A6B7/007A88) con un matiz por sección; Lora en títulos e informes (azul 242C4F y amarillo E8BC63), Segoe UI en la interfaz.
    LAYOUT: barra azul con la marca NEXO, menú lateral por secciones, contenido a la derecha. */
 :root{--azul:#16324F;--azul2:#22476d;--fondo:#F4F7FA;--tinte:#E3F4F6;--linea:#DCE3EA;--texto:#1d2733;--gris:#5d6b7a;--gris2:#8a97a5;--turq:#00A6B7;--turqT:#007A88;
- --rev:#00A6B7;--cc:#2E6DA4;--ver:#B8892A;--rojo:#C0392B;--rojoT:#FBE9E7;--verde:#1E8E5A;--verdeT:#E5F5EC;--ambar:#9A6A12;--ambarT:#FFF4DC;
+ --rev:#00A6B7;--cc:#2E6DA4;--ver:#B8892A;--norm:#6A5BA8;--rojo:#C0392B;--rojoT:#FBE9E7;--verde:#1E8E5A;--verdeT:#E5F5EC;--ambar:#9A6A12;--ambarT:#FFF4DC;
  --infA:#242C4F;--infY:#E8BC63;--sombra:0 1px 2px rgba(22,50,79,.06),0 4px 14px rgba(22,50,79,.06);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
@@ -248,7 +248,7 @@ header .av{width:44px;height:44px;font-size:15px}
 const $=s=>document.querySelector(s),esc=NX.esc,ls=NX.ls;
 const K={u:'dndo_sis_usuarios',s:'dndo_sis_sesion',l:'dndo_sis_registro'};
 async function hash(t){t='dndo-sis|'+t;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return 'f'+(h>>>0).toString(16)}}
-const MODS={nexo:'AnexIA',cc:'Control Cruzado',org:'Conteo'};
+const MODS={nexo:'AnexIA',cc:'Control Cruzado',org:'Conteo',norm:'Normoteca'};
 const ROLES={admin:'Administrador',analista:'Analista DNDO',jurisdiccion:'Jurisdicción'};
 const MIN0='MINISTERIO DE DESREGULACIÓN Y TRANSFORMACIÓN DEL ESTADO';
 async function seed(){let U=ls.get(K.u,null)||[];const t=new Date().toISOString();
@@ -262,7 +262,7 @@ const log=(a,d)=>{const L=ls.get(K.l,[]);L.unshift({t:new Date().toISOString(),u
 let ME=null,VIEW='inicio';
 const isAdm=()=>ME&&ME.rol==='admin';
 const isJur=()=>ME&&ME.rol==='jurisdiccion';
-const can=m=>isAdm()||(isJur()?m==='nexo':(m==='nexo'?false:!!(ME&&ME.mods&&(m==='org'?ME.mods.org!==false:ME.mods[m]))));/* Revisión: por ahora solo administrador (y la jurisdicción para proponer cambios) */
+const can=m=>isAdm()||(isJur()?m==='nexo':(m==='nexo'?false:!!(ME&&ME.mods&&((m==='org'||m==='norm')?ME.mods[m]!==false:ME.mods[m]))));/* Revisión: por ahora solo administrador (y la jurisdicción para proponer cambios) */
 const fecha=t=>new Date(t).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const COL={nexo:'var(--rev)',rev:'var(--rev)',cc:'var(--cc)',conteo:'var(--ver)',ver:'var(--ver)',org:'var(--ver)'};
 
@@ -291,20 +291,24 @@ const IC={
 const SI={
  nexo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13l2 2 4-4"/></svg>',
  cc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M10 9h4M10 15h4"/></svg>',
- org:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>'};
-const SEC_TINTE={nexo:'#EAF6F7',cc:'#EBF1F8',org:'#F8F3E6'};
+ org:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>',
+ norm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h12v-4"/><path d="M9 8h6M9 12h4"/></svg>'};
+const SEC_TINTE={nexo:'#EAF6F7',cc:'#EBF1F8',org:'#F8F3E6',norm:'#F2F0F9'};
 const PORTADA={
  nexo:{t:'ANEXIA',c:'var(--rev)',d:'Ingresaste al espacio de trabajo compartido para el análisis, revisión y corrección de los Anexos II y IV, con posibilidad de utilizar herramientas de inteligencia artificial como asistencia al proceso.',
   l:['Cargar los anexos desde Word o PDF','Revisar cada unidad con los criterios de redacción de la Dirección','Aceptar, rechazar o comentar cada cambio propuesto']},
  cc:{t:'CONTROL CRUZADO',c:'var(--cc)',d:'Ingresaste a la herramienta que detecta inconsistencias entre los Anexos I a V. Te ayuda a encontrar las diferencias de forma: denominaciones, dependencias, funciones ejecutivas, acentuación, ortografía, etc.',
   l:['Comparar denominaciones y dependencias entre todos los anexos','Corregir los anexos con tu autorización, respetando su formato','Resumen del NFE: derogaciones, incorporaciones y homologaciones']},
  org:{t:'CONTEO',c:'var(--ver)',d:'Ingresaste a la herramienta que te ayuda a contar las unidades organizativas de los organigramas, tanto de estructuras vigentes como de organigramas comentados con propuestas de cambio, y a verificar las líneas de base contra la BIME.',
-  l:['Contar las unidades por riel, por rango y por autoridad superior','Leer los colores de un organigrama comentado: deroga, homologa, incorpora y reasigna','Contrastar el organigrama con la BIME y ver la naturaleza de sus unidades (criterio 70/30)']}};
+  l:['Contar las unidades por riel, por rango y por autoridad superior','Leer los colores de un organigrama comentado: deroga, homologa, incorpora y reasigna','Contrastar el organigrama con la BIME y ver la naturaleza de sus unidades (criterio 70/30)']},
+ norm:{t:'NORMOTECA',c:'var(--norm)',d:'Ingresaste a la biblioteca normativa de la Dirección: el Relevamiento Normativo en un solo lugar, para buscar normas, ver qué modificó cada una y qué organismos alcanzó, y armar informes de gestión.',
+  l:['Buscar normas por año, tipo, jurisdicción y vigencia, y abrir la ficha de cada una','Ver la historia normativa de un ministerio u organismo, con derogaciones','Armar un informe por período y jurisdicción, y descargarlo en Word o PDF']}};
 const SECS=[
  {k:'inicio',t:'Inicio',g:'',ok:()=>true,ic:IC.inicio},
  {k:'nexo',t:'ANEXIA',g:'Herramientas',ok:()=>can('nexo'),c:'var(--rev)',sec:1},
  {k:'cc',t:'CONTROL CRUZADO',g:'Herramientas',ok:()=>can('cc'),c:'var(--cc)',sec:1},
  {k:'org',t:'CONTEO',g:'Herramientas',ok:()=>can('org'),c:'var(--ver)',sec:1},
+ {k:'norm',t:'NORMOTECA',g:'Herramientas',ok:()=>can('norm'),c:'var(--norm)',sec:1},
  {k:'hist',t:'Historial',g:'Registros',ok:()=>!isJur(),ic:IC.hist},
  {k:'cri',t:'Criterios',g:'Administración',ok:isAdm,ic:IC.cri},
  {k:'usr',t:'Usuarios',g:'Administración',ok:isAdm,ic:IC.usr},
@@ -320,7 +324,7 @@ document.addEventListener('click',ddCerrar);document.addEventListener('keydown',
 function drawNavViejo(){let g=null,h='';const cur=VIEW.split('-')[0];SECS.filter(s=>s.ok()).forEach(s=>{if(s.g!==g){g=s.g;if(g)h+=`<div class="gr">${esc(g)}</div>`}h+=`<button class="${cur===s.k?'on':''}${s.sec?' secb':''}" style="${s.c?'--c:'+s.c:''}" onclick="go('${s.k}')">${s.sec?`<span class="bdg">${SI[s.k]}</span>`:(s.ic||'<span class="pt"></span>')}<span>${esc(s.t)}</span>${s.lk?'<span class="lk" title="Solo administrador">🔒</span>':''}</button>`});$('#nav').innerHTML=h}
 let SUB=null;
 async function go(k,sub){if(!allowed(k))k='inicio';VIEW=k;SUB=sub||null;try{history.replaceState(null,'',k==='inicio'?location.pathname:'#'+k)}catch(e){}$('#nav').classList.remove('open');ddCerrar();drawNav();const m=$('#main');m.className='';
- const TOOL={nexo:['nexo.html','AnexIA'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','Conteo']},P=$('#pages'),T=$('#tools');
+ const TOOL={nexo:['nexo.html','AnexIA'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','Conteo'],norm:['normoteca.html','Normoteca']},P=$('#pages'),T=$('#tools');
  if(TOOL[k]&&!sub&&!T.querySelector(`iframe[data-k="${k}"]`)&&!PVISTA.has(k)){T.hidden=true;P.hidden=false;P.innerHTML=portada(k);m.scrollTop=0;return}
  if(TOOL[k]){/* las secciones quedan abiertas mientras se navega: no se pierde lo cargado */
   m.className='tool';P.hidden=true;T.hidden=false;const src=TOOL[k][0]+(k==='nexo'&&sub==='cri'?'#cri':'');let f=T.querySelector(`iframe[data-k="${k}"]`);
@@ -343,13 +347,13 @@ window.go=go;
 
 /* ---------- inicio ---------- */
 const HOLA={admin:'Administrador',analista:'Analista'};
-const CARD_TXT={nexo:['AnexIA','Análisis, revisión y corrección de las Responsabilidades Primarias y Acciones de los Anexos II y IV.'],cc:['Control cruzado','Cruce entre los Anexos I a IV y el Nomenclador de Funciones Ejecutivas.'],org:['Conteo','Unidades organizativas por nivel jerárquico de la estructura.']};
+const CARD_TXT={nexo:['AnexIA','Análisis, revisión y corrección de las Responsabilidades Primarias y Acciones de los Anexos II y IV.'],cc:['Control cruzado','Cruce entre los Anexos I a IV y el Nomenclador de Funciones Ejecutivas.'],org:['Conteo','Unidades organizativas por nivel jerárquico de la estructura.'],norm:['Normoteca','Biblioteca del Relevamiento Normativo: normas, jurisdicciones, derogaciones e informes.']};
 const FLECHA='<svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 async function inicio(){
- const tools=['nexo','cc','org'].filter(can),nom=HOLA[ME.rol]||esc((ME.nombre||ME.u).split(' ')[0]);
+ const tools=['nexo','cc','org','norm'].filter(can),nom=HOLA[ME.rol]||esc((ME.nombre||ME.u).split(' ')[0]);
  const txt='NEXO es una asistencia para el trabajo de análisis de las estructuras organizativas de la Administración Pública Nacional.';
  return `<div class="home"><section class="hband"><div class="hin"><span class="hlogo"><img src="logo-nexo.png" alt="NEXO"></span><span class="hk">Dirección Nacional de Diseño Organizacional</span><h1>Hola, ${nom}.</h1><p>${txt}</p></div></section>
- <div class="hcards" style="--n:${tools.length||1}">${tools.map(k=>`<button class="hcard" style="--c:${({nexo:'var(--rev)',cc:'var(--cc)',org:'var(--ver)'})[k]}" onclick="go('${k}')"><span class="hic">${SI[k]}</span>${FLECHA}<h3>${CARD_TXT[k][0]}</h3><p>${CARD_TXT[k][1]}</p></button>`).join('')}</div>
+ <div class="hcards" style="--n:${tools.length||1}">${tools.map(k=>`<button class="hcard" style="--c:${({nexo:'var(--rev)',cc:'var(--cc)',org:'var(--ver)',norm:'var(--norm)'})[k]}" onclick="go('${k}')"><span class="hic">${SI[k]}</span>${FLECHA}<h3>${CARD_TXT[k][0]}</h3><p>${CARD_TXT[k][1]}</p></button>`).join('')}</div>
 </div>`}
 const cargarDemo=()=>window.NXDEMO?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='demo-nexo.js';sc.onload=res;sc.onerror=()=>rej(new Error('no se pudo cargar demo-nexo.js'));document.head.appendChild(sc)});
 window.ejCargar=async b=>{b.disabled=true;b.textContent='Cargando…';try{await cargarDemo();const n=await NXDEMO.cargar();cerrarSec('nexo');log('Cargó datos de ejemplo',n+' registros');NX.aviso('Datos de ejemplo cargados: ANEXIA y '+n+' registros en el historial.');go('hist')}catch(e){NX.aviso('No se pudieron cargar: '+e.message);b.disabled=false}};
@@ -467,14 +471,14 @@ window.cInf=()=>{const A=AD[CT],M=CM;NX.informe.emitir({tool:CT,titulo:'Criterio
 /* ---------- usuarios ---------- */
 function usr(){const U=users(),rows=U.map((x,i)=>`<tr><td data-l="Usuario"><b>${esc(x.u)}</b>${x.u===ME.u?' <span class="tag">vos</span>':''}</td><td data-l="Nombre">${esc(x.nombre)}</td>
  <td data-l="Rol"><select style="padding:6px 8px;font-size:14px" onchange="uSet(${i},'rol',this.value)" ${x.u===ME.u?'disabled':''}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${x.rol===k?' selected':''}>${v}</option>`).join('')}</select>${x.rol==='jurisdiccion'?`<input style="margin-top:6px;font-size:13px;padding:6px 8px" value="${esc(x.ministerio||'')}" placeholder="Ministerio u organismo" aria-label="Ministerio de ${esc(x.u)}" onchange="uSet2(${i},'ministerio',this.value)">`:''}</td>
- ${Object.keys(MODS).map(m=>{const fij=x.rol==='admin'||x.rol==='jurisdiccion'||m==='nexo',on=x.rol==='admin'||(x.rol==='jurisdiccion'?m==='nexo':(m==='nexo'?false:m==='org'?x.mods.org!==false:x.mods[m]));return `<td data-l="${MODS[m]}"><input type="checkbox" aria-label="${MODS[m]}" ${on?'checked':''} ${fij?'disabled':''} onchange="uMod(${i},'${m}',this.checked)"></td>`}).join('')}
+ ${Object.keys(MODS).map(m=>{const fij=x.rol==='admin'||x.rol==='jurisdiccion'||m==='nexo',on=x.rol==='admin'||(x.rol==='jurisdiccion'?m==='nexo':(m==='nexo'?false:(m==='org'||m==='norm')?x.mods[m]!==false:x.mods[m]));return `<td data-l="${MODS[m]}"><input type="checkbox" aria-label="${MODS[m]}" ${on?'checked':''} ${fij?'disabled':''} onchange="uMod(${i},'${m}',this.checked)"></td>`}).join('')}
  <td data-l="Estado">${x.activo?'<span class="tag on">Activo</span>':'<span class="tag off">Desactivado</span>'}</td><td data-l="Último ingreso" class="sm mut">${x.ultimo?fecha(x.ultimo):'—'}</td>
  <td data-l="Acciones"><div class="acts"><button onclick="uPass(${i})">Nueva contraseña</button>${x.u===ME.u?'':`<button onclick="uSet(${i},'activo',${!x.activo})">${x.activo?'Desactivar':'Activar'}</button><button class="d" onclick="uDel(${i},this)">Eliminar</button>`}</div></td></tr>`).join('');
  return `<div class="pg"><h2>Usuarios</h2><p class="lead">Quién entra al sistema y a qué secciones. <b>Administrador:</b> todo, incluidos los criterios, las fichas de organismos y la comparación de cortes de la BIME. <b>Analista DNDO:</b> revisa y decide en las herramientas habilitadas (incluido el contraste con la BIME), sin editar criterios. <b>Jurisdicción:</b> solo propone cambios en ANEXIA, y solo para su ministerio u organismo.</p>
  <div class="card"><h3>Nuevo usuario</h3><form class="row" onsubmit="uAdd(event)"><div><label for="nu">Usuario</label><input id="nu" required pattern="[a-zA-Z0-9._-]{3,}" title="Al menos 3 caracteres, sin espacios"></div><div><label for="nn">Nombre y apellido</label><input id="nn" required></div><div><label for="np">Contraseña inicial</label><input id="np" required minlength="6"></div><div style="flex:0 1 170px"><label for="nr">Rol</label><select id="nr" onchange="$('#nmw').hidden=this.value!=='jurisdiccion'">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k==='analista'?' selected':''}>${v}</option>`).join('')}</select></div><div id="nmw" hidden><label for="nm">Ministerio u organismo</label><input id="nm" value="${esc(MIN0)}"></div><div style="flex:0 0 auto"><button class="p" type="submit">Agregar</button></div></form><div id="umsg"></div></div>
- <div class="card"><h3>Usuarios cargados (${U.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol y ministerio</th><th>AnexIA</th><th>Control Cruzado</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody>${rows}</tbody></table></div><div id="pmsg"></div></div></div>`}
+ <div class="card"><h3>Usuarios cargados (${U.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol y ministerio</th><th>AnexIA</th><th>Control Cruzado</th><th>Conteo</th><th>Normoteca</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody>${rows}</tbody></table></div><div id="pmsg"></div></div></div>`}
 window.uAdd=async e=>{e.preventDefault();const U=users(),u=$('#nu').value.trim().toLowerCase();if(U.some(x=>x.u===u)){$('#umsg').innerHTML='<div class="err">Ese usuario ya existe.</div>';return}
- const rol=$('#nr').value;U.push({u,nombre:$('#nn').value.trim(),rol,ministerio:rol==='jurisdiccion'?$('#nm').value.trim():'',activo:true,mods:{nexo:true,cc:rol!=='jurisdiccion',org:rol!=='jurisdiccion'},h:await hash($('#np').value),alta:new Date().toISOString()});saveUsers(U);log('Alta de usuario',u);await go('usr');$('#umsg').innerHTML='<div class="okm">Usuario '+esc(u)+' creado.</div>'};
+ const rol=$('#nr').value;U.push({u,nombre:$('#nn').value.trim(),rol,ministerio:rol==='jurisdiccion'?$('#nm').value.trim():'',activo:true,mods:{nexo:true,cc:rol!=='jurisdiccion',org:rol!=='jurisdiccion',norm:rol!=='jurisdiccion'},h:await hash($('#np').value),alta:new Date().toISOString()});saveUsers(U);log('Alta de usuario',u);await go('usr');$('#umsg').innerHTML='<div class="okm">Usuario '+esc(u)+' creado.</div>'};
 window.uSet=(i,k,v)=>{const U=users();U[i][k]=v;if(k==='rol'&&v==='jurisdiccion'&&!U[i].ministerio)U[i].ministerio=MIN0;saveUsers(U);log('Cambio de usuario',U[i].u+': '+k+' = '+v);go('usr')};
 window.uSet2=(i,k,v)=>{const U=users();U[i][k]=v.trim();saveUsers(U);log('Cambio de usuario',U[i].u+': '+k)};
 window.uMod=(i,m,v)=>{const U=users();U[i].mods[m]=v;saveUsers(U);log('Permiso de sección',U[i].u+': '+MODS[m]+(v?' habilitada':' quitada'))};
