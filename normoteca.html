@@ -71,7 +71,7 @@ a{color:var(--az2)}a.lk{cursor:pointer;text-decoration:underline}
 .warn{background:var(--warnbg);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px}
 .doc{background:#fff;color:#111;border:1px solid var(--bd);border-radius:6px;padding:40px 46px;max-width:900px;font-family:'Lora',Georgia,serif;font-size:12pt;line-height:1.45}
 .doc h1{font-size:20pt;font-family:'Lora',Georgia,serif;font-weight:700}.doc h2{font-size:14pt;font-family:'Lora',Georgia,serif;border-bottom:2px solid var(--am);padding-bottom:3px;margin-top:22px;color:#242C4F}
-.doc .band{background:var(--hd);color:#fff;padding:18px 22px;margin:-40px -46px 22px}.doc .band h1{color:#fff;margin:0}.doc .band span{color:#E8BC63}
+.doc .band{background:#10192E;border:2px solid #1B2A4A;text-align:center;padding:32px 24px 34px;margin:-40px -46px 26px}.doc .band .b1{color:#E8BC63;font-size:11pt;font-weight:700;letter-spacing:.8px;line-height:1.4}.doc .band .b2{color:#E8BC63;font-size:9pt;font-weight:700;letter-spacing:.5px;margin-top:4px}.doc .band .b3{color:#fff;font-size:22pt;font-weight:600;margin-top:22px;line-height:1.2}.doc .rt{color:#242C4F;font-size:20pt;margin:0 0 4px}.doc .rp{margin:0 0 4px;color:#5B6F86;font-size:11pt}
 .doc table{font-size:10pt}.doc th{position:static}.doc td{color:#111}
 .doc .hb,.doc .hb .lab{color:#111}.doc .enc{font-size:8.5pt;letter-spacing:.5px;color:#E8BC63;font-weight:600;line-height:1.45;margin-bottom:12px;text-transform:uppercase}.doc .hb .v{color:#5B6F86}
 .hide{display:none!important}
@@ -257,7 +257,9 @@ function informeHTML(word){const {ns,rg}=sel_informe();
  const per=(IF.d||IF.h)?`${IF.d?fmtD(toDate(IF.d)):'inicio'} al ${IF.h?fmtD(toDate(IF.h)):'la fecha'}`:'todo el período relevado';
  const bl=i=>word?tbl(i):hbars(i,null);
  const col=word?'#242C4F':'';
- return `<div class="band" ${word?'style="background:#242C4F;color:#fff;padding:12px"':''}><div class="enc" ${word?'style="color:#E8BC63;font-size:8.5pt;font-weight:bold"':''}>DIRECCIÓN NACIONAL DE DISEÑO ORGANIZACIONAL - SECRETARÍA DE TRANSFORMACIÓN DEL ESTADO Y FUNCIÓN PÚBLICA - MINISTERIO DE DESREGULACIÓN Y TRANSFORMACIÓN DEL ESTADO</div><h1 ${word?'style="color:#fff;font-size:20pt"':''}>${esc(IF.tit)}</h1><span ${word?'style="color:#E8BC63"':''}>${IF.jur?esc(IF.jur)+' · ':''}Período: ${per}</span></div>
+ const bandInner=`<div class="b1" ${word?'style="color:#E8BC63;font-size:11pt;font-weight:bold;letter-spacing:1px"':''}>MINISTERIO DE DESREGULACIÓN Y TRANSFORMACIÓN DEL ESTADO</div><div class="b2" ${word?'style="color:#E8BC63;font-size:9pt;font-weight:bold;letter-spacing:.5px"':''}>SECRETARÍA DE TRANSFORMACIÓN DEL ESTADO Y FUNCIÓN PÚBLICA</div><div class="b3" ${word?'style="color:#FFFFFF;font-size:20pt;font-weight:bold;padding-top:14px"':''}>Dirección Nacional de Diseño Organizacional</div>`;
+ return `${word?`<table width="100%" bgcolor="#10192E" style="background:#10192E;border:2px solid #1B2A4A" cellpadding="18"><tr><td align="center">${bandInner}</td></tr></table>`:`<div class="band">${bandInner}</div>`}
+ <h1 class="rt" ${word?'style="color:#242C4F;font-size:18pt;margin-bottom:2px"':''}>${esc(IF.tit)}</h1><p class="rp" ${word?'style="color:#5B6F86"':''}>${IF.jur?esc(IF.jur)+' · ':''}Período: ${per}</p>
  <h2>1. Resumen</h2>
  <p>En el período analizado se relevaron <b>${ns.length} normas</b> que alcanzan a <b>${js.size} jurisdicciones y organismos</b> (${rg.length} registros). De ellas, <b>${vg('Vigente')}</b> se encuentran vigentes, <b>${vg('Derogada parcial')}</b> con derogación parcial y <b>${vg('Derogada total')}</b> derogadas totalmente.</p>
  <h2>2. Normas por tipo</h2>${bl(cnt(ns,n=>n.tipo))}
