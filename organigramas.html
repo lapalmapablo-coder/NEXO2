@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEXO · Conteo</title>
+<title>NEXO · OrgaData</title>
 <link rel="icon" href="favicon.png">
 <script>/* NEXO: acceso con sesión y permiso de la sección Organigramas */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];var ok=u&&(u.rol==='admin'||(u.rol==='analista'&&u.mods&&u.mods.org!==false));if(!s||Date.now()>s.exp||!ok)location.replace('index.html');window.__NXU=u})();</script>
 <script src="nexo-comun.js"></script>
@@ -78,11 +78,11 @@ iframe.bime{width:100%;height:calc(100vh - 150px);border:0;background:var(--fond
 </head>
 <body>
 <header class="sec">
-  <div class="t"><span class="ico bdg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg></span><div><h1>CONTEO</h1></div></div>
+  <div class="t"><span class="ico bdg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg></span><div><h1>ORGADATA</h1></div></div>
   <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-t="conteo" aria-selected="true">Conteo de unidades</button>
-    <button role="tab" data-t="contraste">Contraste BIME</button>
-    <button role="tab" data-t="cortes" data-adm="1">Cortes BIME<span class="adm">Administrador</span></button>
+    <button role="tab" data-t="conteo" aria-selected="true">Conteo</button>
+    <button role="tab" data-t="contraste">Validación</button>
+    <button role="tab" data-t="cortes" data-adm="1">BimeCheck<span class="adm">Administrador</span></button>
   </nav>
 </header>
 <main>
@@ -102,8 +102,8 @@ iframe.bime{width:100%;height:calc(100vh - 150px);border:0;background:var(--fond
   </div>
   <div id="res" hidden></div>
 </section>
-<section id="v-contraste" hidden><iframe class="bime" id="fContraste" title="Contraste BIME"></iframe></section>
-<section id="v-cortes" hidden><iframe class="bime" id="fCortes" title="Cortes BIME"></iframe></section>
+<section id="v-contraste" hidden><iframe class="bime" id="fContraste" title="Validación"></iframe></section>
+<section id="v-cortes" hidden><iframe class="bime" id="fCortes" title="BimeCheck"></iframe></section>
 </main>
 <script>
 (function(){
@@ -254,7 +254,7 @@ window.NXO={
    w.eachRow((r,i)=>{if(i>1)r.eachCell(c=>{c.font=F;c.alignment={vertical:'top',wrapText:true};c.border={bottom:{style:'thin',color:{argb:'FFDCE3EA'}}}})});
    (anch||[]).forEach((a,i)=>w.getColumn(i+1).width=a);w.autoFilter={from:'A1',to:{row:1,column:cols.length}};return w};
   const r=wb.addWorksheet('Resumen');r.views=[{showGridLines:false}];r.getColumn(1).width=34;r.getColumn(2).width=70;
-  r.addRow(['NEXO · Organigramas']).font={name:'Lora',bold:true,size:11,color:{argb:AM}};r.addRow(['Conteo de unidades organizativas']).font={name:'Lora',bold:true,size:16,color:{argb:AZ}};r.addRow([]);
+  r.addRow(['NEXO · OrgaData']).font={name:'Lora',bold:true,size:11,color:{argb:AM}};r.addRow(['Conteo de unidades organizativas']).font={name:'Lora',bold:true,size:16,color:{argb:AZ}};r.addRow([]);
   const E=entrada();[['Organismo',R.organismo],['Archivo',R.archivo],['Tipo',R.propuesta?'Propuesta':'Estructura vigente']].concat(E.kpis).forEach(k=>{const x=r.addRow(k);x.getCell(1).font={name:'Lora',bold:true,color:{argb:AZ}};x.getCell(2).font=F});
   r.addRow([]);const t=r.addRow([E.secciones[0].texto]);r.mergeCells(t.number,1,t.number,2);t.getCell(1).alignment={wrapText:true,vertical:'top'};t.getCell(1).font=F;t.height=110;
   hoja('Por riel y rango',colsRango(),filasRango(),[8,44,34,11,10,11,9,10,10,10,10,12,8]);

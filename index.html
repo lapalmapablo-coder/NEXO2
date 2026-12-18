@@ -248,7 +248,7 @@ header .av{width:44px;height:44px;font-size:15px}
 const $=s=>document.querySelector(s),esc=NX.esc,ls=NX.ls;
 const K={u:'dndo_sis_usuarios',s:'dndo_sis_sesion',l:'dndo_sis_registro'};
 async function hash(t){t='dndo-sis|'+t;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return 'f'+(h>>>0).toString(16)}}
-const MODS={nexo:'AnexIA',cc:'Control Cruzado',org:'Conteo',norm:'Normoteca'};
+const MODS={nexo:'AnexIA',cc:'Control Cruzado',org:'OrgaData',norm:'Normoteca'};
 const ROLES={admin:'Administrador',analista:'Analista DNDO',jurisdiccion:'Jurisdicción'};
 const MIN0='MINISTERIO DE DESREGULACIÓN Y TRANSFORMACIÓN DEL ESTADO';
 async function seed(){let U=ls.get(K.u,null)||[];const t=new Date().toISOString();
@@ -299,7 +299,7 @@ const PORTADA={
   l:['Cargar los anexos desde Word o PDF','Revisar cada unidad con los criterios de redacción de la Dirección','Aceptar, rechazar o comentar cada cambio propuesto']},
  cc:{t:'CONTROL CRUZADO',c:'var(--cc)',d:'Ingresaste a la herramienta que detecta inconsistencias entre los Anexos I a V. Te ayuda a encontrar las diferencias de forma: denominaciones, dependencias, funciones ejecutivas, acentuación, ortografía, etc.',
   l:['Comparar denominaciones y dependencias entre todos los anexos','Corregir los anexos con tu autorización, respetando su formato','Resumen del NFE: derogaciones, incorporaciones y homologaciones']},
- org:{t:'CONTEO',c:'var(--ver)',d:'Ingresaste a la herramienta que te ayuda a contar las unidades organizativas de los organigramas, tanto de estructuras vigentes como de organigramas comentados con propuestas de cambio, y a verificar las líneas de base contra la BIME.',
+ org:{t:'ORGADATA',c:'var(--ver)',d:'Ingresaste a la herramienta que te ayuda a contar las unidades organizativas de los organigramas, tanto de estructuras vigentes como de organigramas comentados con propuestas de cambio, y a verificar las líneas de base contra la BIME.',
   l:['Contar las unidades por riel, por rango y por autoridad superior','Leer los colores de un organigrama comentado: deroga, homologa, incorpora y reasigna','Contrastar el organigrama con la BIME y ver la naturaleza de sus unidades (criterio 70/30)']},
  norm:{t:'NORMOTECA',c:'var(--norm)',d:'Ingresaste a la biblioteca normativa de la Dirección (uso exclusivo del administrador): el Relevamiento Normativo en un solo lugar, para buscar normas, ver qué modificó cada una y qué organismos alcanzó, y armar informes de gestión.',
   l:['Buscar normas por año, tipo, jurisdicción y vigencia, y abrir la ficha de cada una','Ver la historia normativa de un ministerio u organismo, con derogaciones','Armar un informe por período y jurisdicción, y descargarlo en Word o PDF']}};
@@ -307,7 +307,7 @@ const SECS=[
  {k:'inicio',t:'Inicio',g:'',ok:()=>true,ic:IC.inicio},
  {k:'nexo',t:'ANEXIA',g:'Herramientas',ok:()=>can('nexo'),c:'var(--rev)',sec:1},
  {k:'cc',t:'CONTROL CRUZADO',g:'Herramientas',ok:()=>can('cc'),c:'var(--cc)',sec:1},
- {k:'org',t:'CONTEO',g:'Herramientas',ok:()=>can('org'),c:'var(--ver)',sec:1},
+ {k:'org',t:'ORGADATA',g:'Herramientas',ok:()=>can('org'),c:'var(--ver)',sec:1},
  {k:'norm',t:'NORMOTECA',g:'Herramientas',ok:()=>can('norm'),c:'var(--norm)',sec:1},
  {k:'hist',t:'Historial',g:'Registros',ok:()=>!isJur(),ic:IC.hist},
  {k:'cri',t:'Criterios',g:'Administración',ok:isAdm,ic:IC.cri},
@@ -324,7 +324,7 @@ document.addEventListener('click',ddCerrar);document.addEventListener('keydown',
 function drawNavViejo(){let g=null,h='';const cur=VIEW.split('-')[0];SECS.filter(s=>s.ok()).forEach(s=>{if(s.g!==g){g=s.g;if(g)h+=`<div class="gr">${esc(g)}</div>`}h+=`<button class="${cur===s.k?'on':''}${s.sec?' secb':''}" style="${s.c?'--c:'+s.c:''}" onclick="go('${s.k}')">${s.sec?`<span class="bdg">${SI[s.k]}</span>`:(s.ic||'<span class="pt"></span>')}<span>${esc(s.t)}</span>${s.lk?'<span class="lk" title="Solo administrador">🔒</span>':''}</button>`});$('#nav').innerHTML=h}
 let SUB=null;
 async function go(k,sub){if(!allowed(k))k='inicio';VIEW=k;SUB=sub||null;try{history.replaceState(null,'',k==='inicio'?location.pathname:'#'+k)}catch(e){}$('#nav').classList.remove('open');ddCerrar();drawNav();const m=$('#main');m.className='';
- const TOOL={nexo:['nexo.html','AnexIA'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','Conteo'],norm:['normoteca.html','Normoteca']},P=$('#pages'),T=$('#tools');
+ const TOOL={nexo:['nexo.html','AnexIA'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','OrgaData'],norm:['normoteca.html','Normoteca']},P=$('#pages'),T=$('#tools');
  if(TOOL[k]&&!sub&&!T.querySelector(`iframe[data-k="${k}"]`)&&!PVISTA.has(k)){T.hidden=true;P.hidden=false;P.innerHTML=portada(k);m.scrollTop=0;return}
  if(TOOL[k]){/* las secciones quedan abiertas mientras se navega: no se pierde lo cargado */
   m.className='tool';P.hidden=true;T.hidden=false;const src=TOOL[k][0]+(k==='nexo'&&sub==='cri'?'#cri':'');let f=T.querySelector(`iframe[data-k="${k}"]`);
@@ -347,7 +347,7 @@ window.go=go;
 
 /* ---------- inicio ---------- */
 const HOLA={admin:'Administrador',analista:'Analista'};
-const CARD_TXT={nexo:['AnexIA','Análisis, revisión y corrección de las Responsabilidades Primarias y Acciones de los Anexos II y IV.'],cc:['Control cruzado','Cruce entre los Anexos I a IV y el Nomenclador de Funciones Ejecutivas.'],org:['Conteo','Unidades organizativas por nivel jerárquico de la estructura.'],norm:['Normoteca','Biblioteca del Relevamiento Normativo: normas, jurisdicciones, derogaciones e informes.']};
+const CARD_TXT={nexo:['AnexIA','Análisis, revisión y corrección de las Responsabilidades Primarias y Acciones de los Anexos II y IV.'],cc:['Control cruzado','Cruce entre los Anexos I a IV y el Nomenclador de Funciones Ejecutivas.'],org:['OrgaData','Conteo de unidades organizativas, validación con la BIME y análisis por nivel jerárquico de la estructura.'],norm:['Normoteca','Biblioteca del Relevamiento Normativo: normas, jurisdicciones, derogaciones e informes.']};
 const FLECHA='<svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 async function inicio(){
  const tools=['nexo','cc','org','norm'].filter(can),nom=HOLA[ME.rol]||esc((ME.nombre||ME.u).split(' ')[0]);
@@ -368,7 +368,7 @@ const hiRow=e=>{const S=NX.SECCIONES[e.tool]||{nombre:e.tool};const mine=isAdm()
 let HF={t:'',q:''};
 async function demoCard(hayEj){return `<div class="card" style="border-left:4px solid var(--infY)"><div class="bar" style="justify-content:space-between"><div><h3 style="font-size:18px">Datos de ejemplo para la demostración</h3><p class="mut sm" style="margin:4px 0 0">Una estructura ficticia del MDyTE que recorre las herramientas: cambios propuestos en ANEXIA, un control cruzado, un conteo, una verificación contra la BIME y sus registros en el historial. No corresponde a la estructura vigente.</p></div><div class="bar"><button class="p" onclick="ejCargar(this)">${hayEj?'Volver a cargar':'Cargar datos de ejemplo'}</button>${hayEj?'<button class="d" onclick="ejQuitar(this)">Quitar</button>':''}</div></div></div>`}
 async function hist(){if(SUB)return histDet(SUB);const L=(await visibles()).filter(e=>(!HF.t||e.tool===HF.t)&&(!HF.q||NX.raices?((e.titulo+' '+(e.organismo||'')+' '+(e.archivos||[]).join(' ')+' '+(e.nombre||'')).toLowerCase().includes(HF.q.toLowerCase())):true));
- const ops=[['','Todas las herramientas'],['rev','AnexIA'],['cc','Control Cruzado'],['org','Conteo'],['conteo','Conteo · versión anterior'],['ver','Conteo · contraste BIME']];
+ const ops=[['','Todas las herramientas'],['rev','AnexIA'],['cc','Control Cruzado'],['org','OrgaData · Conteo'],['conteo','OrgaData · Conteo (versión anterior)'],['ver','OrgaData · Validación']];
  return `<div class="pg"><h2>Historial</h2><p class="lead">Todo lo que se hizo en cada sección queda registrado con sus resultados: no hace falta volver a subir los archivos para recuperar un conteo o un control. Desde cada registro podés verlo, abrirlo en su sección o emitir el informe.</p>
  <div class="card"><div class="row"><div><label for="hq">Buscar</label><input id="hq" value="${esc(HF.q)}" placeholder="Organismo, archivo, persona…" oninput="HF.q=this.value;hiRe()"></div><div style="flex:0 1 260px"><label for="ht">Sección</label><select id="ht" onchange="HF.t=this.value;hiRe()">${ops.map(o=>`<option value="${o[0]}"${HF.t===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div></div>
  <div id="hlist" style="margin-top:8px">${L.length?L.map(hiRow).join(''):'<p class="mut">No hay registros con estos filtros.</p>'}</div><div id="hmsg"></div></div>${isAdm()?demoCard((await NX.hist.list()).some(e=>e.ejemplo)):''}</div>`}
@@ -413,7 +413,7 @@ const AD={ /* adaptadores: cómo se leen y guardan los criterios de cada secció
   save(M){NX.crit.set('cc',{controles:M.controles,param:M.param,guia:M.guia})},reset(){NX.crit.reset('cc')},
   params:[['fuente','Fuente de los Anexos II y IV','s'],['tam','Tamaño de letra de los Anexos II y IV','n']].concat(['DN / DG','D1NOP','D2NOP','Coordinación','Auditoría Interna Adjunta','Supervisión','Responsable'].map(r=>['fe.'+r,'F.E. que corresponde: '+r,'fe'])),
   guiaTit:'Criterios de interpretación',guiaDesc:'Reglas de criterio para el equipo y para los informes. No cambian el control automático.'},
- ver:{nombre:'Conteo · Contraste BIME',c:'var(--ver)',
+ ver:{nombre:'OrgaData · Validación',c:'var(--ver)',
   load(){const C=NX.crit.get('ver'),s=ls.get('nexo_crit_ver',null);C.param.noGraf=(C.param.noGraf||[]).join('\n');return Object.assign(C,{mod:s&&s.mod,por:s&&s.por})},
   save(M){const p=Object.assign({},M.param,{umbral:Math.min(.99,Math.max(.5,+M.param.umbral||.74)),noGraf:String(M.param.noGraf||'').split('\n').map(x=>x.trim()).filter(Boolean)});NX.crit.set('ver',{controles:M.controles,param:p,guia:M.guia})},reset(){NX.crit.reset('ver')},
   params:[['umbral','Parecido mínimo para emparejar nombres distintos (0,50 a 0,99)','d'],['noGraf','Unidades que no se grafican si no tienen unidades a cargo (una por línea)','t']],
@@ -422,7 +422,7 @@ let CT='rev',CM=null,CED=null,CDIRTY=false;
 const getP=(M,k)=>k.startsWith('fe.')?(M.param.fe||{})[k.slice(3)]:M.param[k];
 const setP=(M,k,v)=>{if(k.startsWith('fe.')){M.param.fe=Object.assign({},M.param.fe);M.param.fe[k.slice(3)]=v}else M.param[k]=v};
 function cri(){if(CT!=='com'&&!CM)CM=AD[CT].load();
- const tabs=[['rev','AnexIA','var(--rev)'],['cc','Control Cruzado','var(--cc)'],['ver','Conteo · Contraste BIME','var(--ver)'],['com','Posibles criterios comunes','var(--azul)']];
+ const tabs=[['rev','AnexIA','var(--rev)'],['cc','Control Cruzado','var(--cc)'],['ver','OrgaData · Validación','var(--ver)'],['com','Posibles criterios comunes','var(--azul)']];
  return `<div class="pg"><h2>Criterios</h2><p class="lead">Cada sección trabaja con sus propios criterios, porque cada una cumple una función distinta. Solo el administrador los agrega, corrige, desactiva, elimina o descarga; los usuarios trabajan con lo que se define acá.</p>
  <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" style="--c:${t[2]}" class="${CT===t[0]?'on':''}" onclick="criTab('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="cbody">${CT==='com'?criCom():criSec()}</div></div>`}
 function criSec(){const A=AD[CT],M=CM;
@@ -474,9 +474,9 @@ function usr(){const U=users(),rows=U.map((x,i)=>`<tr><td data-l="Usuario"><b>${
  ${Object.keys(MODS).map(m=>{const fij=x.rol==='admin'||x.rol==='jurisdiccion'||m==='nexo'||m==='norm',on=x.rol==='admin'||(m==='norm'?false:(x.rol==='jurisdiccion'?m==='nexo':(m==='nexo'?false:m==='org'?x.mods[m]!==false:x.mods[m])));return `<td data-l="${MODS[m]}"><input type="checkbox" aria-label="${MODS[m]}" ${on?'checked':''} ${fij?'disabled':''} onchange="uMod(${i},'${m}',this.checked)"></td>`}).join('')}
  <td data-l="Estado">${x.activo?'<span class="tag on">Activo</span>':'<span class="tag off">Desactivado</span>'}</td><td data-l="Último ingreso" class="sm mut">${x.ultimo?fecha(x.ultimo):'—'}</td>
  <td data-l="Acciones"><div class="acts"><button onclick="uPass(${i})">Nueva contraseña</button>${x.u===ME.u?'':`<button onclick="uSet(${i},'activo',${!x.activo})">${x.activo?'Desactivar':'Activar'}</button><button class="d" onclick="uDel(${i},this)">Eliminar</button>`}</div></td></tr>`).join('');
- return `<div class="pg"><h2>Usuarios</h2><p class="lead">Quién entra al sistema y a qué secciones. <b>Administrador:</b> todo, incluidos los criterios, las fichas de organismos y la comparación de cortes de la BIME. <b>Analista DNDO:</b> revisa y decide en las herramientas habilitadas (incluido el contraste con la BIME), sin editar criterios. <b>Jurisdicción:</b> solo propone cambios en ANEXIA, y solo para su ministerio u organismo.</p>
+ return `<div class="pg"><h2>Usuarios</h2><p class="lead">Quién entra al sistema y a qué secciones. <b>Administrador:</b> todo, incluidos los criterios, las fichas de organismos y BimeCheck (comparación de cortes de la BIME). <b>Analista DNDO:</b> revisa y decide en las herramientas habilitadas (incluida la Validación con la BIME), sin editar criterios. <b>Jurisdicción:</b> solo propone cambios en ANEXIA, y solo para su ministerio u organismo.</p>
  <div class="card"><h3>Nuevo usuario</h3><form class="row" onsubmit="uAdd(event)"><div><label for="nu">Usuario</label><input id="nu" required pattern="[a-zA-Z0-9._-]{3,}" title="Al menos 3 caracteres, sin espacios"></div><div><label for="nn">Nombre y apellido</label><input id="nn" required></div><div><label for="np">Contraseña inicial</label><input id="np" required minlength="6"></div><div style="flex:0 1 170px"><label for="nr">Rol</label><select id="nr" onchange="$('#nmw').hidden=this.value!=='jurisdiccion'">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k==='analista'?' selected':''}>${v}</option>`).join('')}</select></div><div id="nmw" hidden><label for="nm">Ministerio u organismo</label><input id="nm" value="${esc(MIN0)}"></div><div style="flex:0 0 auto"><button class="p" type="submit">Agregar</button></div></form><div id="umsg"></div></div>
- <div class="card"><h3>Usuarios cargados (${U.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol y ministerio</th><th>AnexIA</th><th>Control Cruzado</th><th>Conteo</th><th>Normoteca</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody>${rows}</tbody></table></div><div id="pmsg"></div></div></div>`}
+ <div class="card"><h3>Usuarios cargados (${U.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol y ministerio</th><th>AnexIA</th><th>Control Cruzado</th><th>OrgaData</th><th>Normoteca</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody>${rows}</tbody></table></div><div id="pmsg"></div></div></div>`}
 window.uAdd=async e=>{e.preventDefault();const U=users(),u=$('#nu').value.trim().toLowerCase();if(U.some(x=>x.u===u)){$('#umsg').innerHTML='<div class="err">Ese usuario ya existe.</div>';return}
  const rol=$('#nr').value;U.push({u,nombre:$('#nn').value.trim(),rol,ministerio:rol==='jurisdiccion'?$('#nm').value.trim():'',activo:true,mods:{nexo:true,cc:rol!=='jurisdiccion',org:rol!=='jurisdiccion',norm:false},h:await hash($('#np').value),alta:new Date().toISOString()});saveUsers(U);log('Alta de usuario',u);await go('usr');$('#umsg').innerHTML='<div class="okm">Usuario '+esc(u)+' creado.</div>'};
 window.uSet=(i,k,v)=>{const U=users();U[i][k]=v;if(k==='rol'&&v==='jurisdiccion'&&!U[i].ministerio)U[i].ministerio=MIN0;saveUsers(U);log('Cambio de usuario',U[i].u+': '+k+' = '+v);go('usr')};

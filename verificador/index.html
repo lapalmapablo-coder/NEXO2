@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEXO · Conteo · Contraste BIME</title><script>/* NEXO: acceso con sesión y permiso de la sección */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];var okA=u&&(u.rol==='admin'||(u.rol==='analista'&&u.mods&&u.mods.org!==false));if(!s||Date.now()>s.exp||!okA||(u.rol!=='admin'&&/cortes/.test(location.hash)))location.replace('../index.html');window.__NXADM=u&&u.rol==='admin';document.documentElement.setAttribute('data-theme','light')})();</script><script src="../nexo-comun.js"></script><script>self.VER_CRIT = window.NX ? NX.verCrit() : {};</script>
+<title>NEXO · OrgaData · Validación</title><script>/* NEXO: acceso con sesión y permiso de la sección */(function(){var s=null,U=[];try{s=JSON.parse(localStorage.getItem('dndo_sis_sesion'));U=JSON.parse(localStorage.getItem('dndo_sis_usuarios'))||[]}catch(e){}var u=s&&U.filter(function(x){return x.u===s.u&&x.activo})[0];var okA=u&&(u.rol==='admin'||(u.rol==='analista'&&u.mods&&u.mods.org!==false));if(!s||Date.now()>s.exp||!okA||(u.rol!=='admin'&&/cortes/.test(location.hash)))location.replace('../index.html');window.__NXADM=u&&u.rol==='admin';document.documentElement.setAttribute('data-theme','light')})();</script><script src="../nexo-comun.js"></script><script>self.VER_CRIT = window.NX ? NX.verCrit() : {};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -163,14 +163,14 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
 <body>
 <header class="top">
   <div class="wrap">
-    <h1>Organigramas · Contraste BIME</h1>
+    <h1>OrgaData · Validación</h1>
     <p>Contrasta organigramas en PowerPoint con la BIME: unidades, denominaciones, dependencias, normas y cantidades · Reglas exactas, sin IA</p>
   </div>
 </header>
 <main class="wrap">
   <nav class="modes" role="tablist" aria-label="Herramientas">
     <button class="mode" role="tab" data-mode="verif" aria-selected="true">Verificar organigramas</button>
-    <button class="mode" role="tab" data-mode="cortes" aria-selected="false">Comparar cortes de la BIME</button>
+    <button class="mode" role="tab" data-mode="cortes" aria-selected="false">BimeCheck</button>
   </nav>
   <div id="mode-verif" style="display:grid;gap:20px">
   <section class="load" aria-label="Carga de archivos">
@@ -198,7 +198,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
   <div id="results" style="display:grid;gap:20px"></div>
   </div>
   <div id="mode-cortes" style="display:grid;gap:20px" hidden>
-    <p class="sub" style="margin:0;font-size:14px">Muestra qué organismos cambiaron su estructura entre dos exports de la BIME: unidades nuevas, dadas de baja, renombradas, con otra dependencia, otro rango u otra clase, y normas de estructura nuevas. Cada vez que cargás una BIME nueva en «Contraste BIME», la anterior queda guardada acá como corte de referencia.</p>
+    <p class="sub" style="margin:0;font-size:14px">Muestra qué organismos cambiaron su estructura entre dos exports de la BIME: unidades nuevas, dadas de baja, renombradas, con otra dependencia, otro rango u otra clase, y normas de estructura nuevas. Cada vez que cargás una BIME nueva en «Validación», la anterior queda guardada acá como corte de referencia.</p>
     <section class="load" aria-label="Cortes a comparar">
       <label class="drop" id="drop-old" for="in-old">
         <h3><span class="n">A</span> Corte anterior (último chequeo)</h3>
@@ -208,7 +208,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
       </label>
       <label class="drop" id="drop-new" for="in-new">
         <h3><span class="n">B</span> Corte nuevo</h3>
-        <p class="hint">Por defecto, la BIME cargada en «Contraste BIME». Podés cargar otra.</p>
+        <p class="hint">Por defecto, la BIME cargada en «Validación». Podés cargar otra.</p>
         <div class="state" id="new-state">Ningún corte cargado</div>
         <input type="file" id="in-new" accept=".xls,.xlsx">
       </label>
@@ -619,7 +619,7 @@ tr.orgrow:hover td { background: color-mix(in srgb, var(--accent) 7%, transparen
     const r = g.res, sm = r.summary, root = r.root ? r.root.unidad : 'Organigrama';
     const tab = (titulo, aoa) => ({ titulo, cols: aoa[0], filas: aoa.slice(1) });
     const VC = self.VER_CRIT || {}, off = Object.keys(VC.off || {});
-    return { tool: 'ver', titulo: 'Verificación contra la BIME · ' + root, organismo: root, archivos: g.ppts.map(p => p.name).concat(S.bimeName ? ['BIME: ' + S.bimeName] : []),
+    return { tool: 'ver', titulo: 'Validación contra la BIME · ' + root, organismo: root, archivos: g.ppts.map(p => p.name).concat(S.bimeName ? ['BIME: ' + S.bimeName] : []),
       clave: 'ver|' + g.ppts.map(p => p.name).join('|') + '|' + (r.root ? r.root.id : '') + '|' + S.bimeName,
       kpis: [['% sustantivas (BIME)', (function () { const cl = r.counts.porClase || {}, s1 = cl['Sustantiva'] || 0, t = s1 + (cl['Apoyo'] || 0) + (cl['Control'] || 0); return t ? Math.round(s1 * 1000 / t) / 10 + '%' : '—'; })()], ['Correctas', sm.ok], ['Dependencia', sm.dependencia], ['Denominación', sm.denominacion], ['En PPT y no en BIME', sm.sobrantes], ['En BIME y no en PPT', sm.faltantes], ['Rango gráfico', sm.rango], ['Normas no citadas', sm.normasNoCitadas]],
       fuente: 'Organigrama en PowerPoint (lectura de NEXO) y BIME' + (S.bimeName ? ' (' + S.bimeName + ')' : ''),
