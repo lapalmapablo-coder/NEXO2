@@ -119,8 +119,8 @@ let FILE=null,BIME=null,BROWS=null,R=null,FICHA=null,ORG='',SUB='rango';
 /* ---------- pestañas principales ---------- */
 $$('#tabs button').forEach(b=>{if(b.dataset.adm&&!ADM)b.hidden=true;b.onclick=()=>tab(b.dataset.t)});
 function tab(t){if(t==='cortes'&&!ADM)t='conteo';$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['conteo','contraste','cortes'].forEach(k=>$('#v-'+k).hidden=k!==t);
- if(t==='contraste'&&!$('#fContraste').src)$('#fContraste').src='verificador/index.html?embed=1#verif';
- if(t==='cortes'&&!$('#fCortes').src)$('#fCortes').src='verificador/index.html?embed=1#cortes';}
+ if(t==='contraste'&&!$('#fContraste').src)$('#fContraste').src='verificador/index.html?embed=1&v=20261218b#verif';
+ if(t==='cortes'&&!$('#fCortes').src)$('#fCortes').src='verificador/index.html?embed=1&v=20261218b#cortes';}
 if(/cortes/.test(location.hash)&&ADM)tab('cortes');else if(/contraste/.test(location.hash))tab('contraste');
 
 /* ---------- fichas por organismo (las edita el administrador) ---------- */

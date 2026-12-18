@@ -248,6 +248,8 @@ header .av{width:44px;height:44px;font-size:15px}
 const $=s=>document.querySelector(s),esc=NX.esc,ls=NX.ls;
 const K={u:'dndo_sis_usuarios',s:'dndo_sis_sesion',l:'dndo_sis_registro'};
 async function hash(t){t='dndo-sis|'+t;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return 'f'+(h>>>0).toString(16)}}
+/* versión publicada: obliga al navegador a traer las herramientas nuevas en lugar de las guardadas */
+const NXV='20261218b';
 const MODS={nexo:'AnexIA',cc:'Control Cruzado',org:'OrgaData',norm:'Normoteca'};
 const ROLES={admin:'Administrador',analista:'Analista DNDO',jurisdiccion:'Jurisdicción'};
 const MIN0='MINISTERIO DE DESREGULACIÓN Y TRANSFORMACIÓN DEL ESTADO';
@@ -327,7 +329,7 @@ async function go(k,sub){if(!allowed(k))k='inicio';VIEW=k;SUB=sub||null;try{hist
  const TOOL={nexo:['nexo.html','AnexIA'],cc:['cc.html','Control Cruzado'],org:['organigramas.html','OrgaData'],norm:['normoteca.html','Normoteca']},P=$('#pages'),T=$('#tools');
  if(TOOL[k]&&!sub&&!T.querySelector(`iframe[data-k="${k}"]`)&&!PVISTA.has(k)){T.hidden=true;P.hidden=false;P.innerHTML=portada(k);m.scrollTop=0;return}
  if(TOOL[k]){/* las secciones quedan abiertas mientras se navega: no se pierde lo cargado */
-  m.className='tool';P.hidden=true;T.hidden=false;const src=TOOL[k][0]+(k==='nexo'&&sub==='cri'?'#cri':'');let f=T.querySelector(`iframe[data-k="${k}"]`);
+  m.className='tool';P.hidden=true;T.hidden=false;const src=TOOL[k][0]+'?v='+NXV+(k==='nexo'&&sub==='cri'?'#cri':'');let f=T.querySelector(`iframe[data-k="${k}"]`);
   if(f&&f.dataset.src!==src){f.remove();f=null}
   if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.src=src;f.title=TOOL[k][1];f.addEventListener('load',()=>tenir(f,k));f.src=src;T.appendChild(f);log('Abrió '+TOOL[k][1])}
   else{try{f.contentWindow.__nxRevisarPedido&&f.contentWindow.__nxRevisarPedido()}catch(e){}}
