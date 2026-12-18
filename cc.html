@@ -639,7 +639,10 @@ function leerAnexoTexto(docx, anexo) {
       const prev = actual[actual.length - 1];
       if (prev && (!RE_INICIO_UNIDAD.test(norm(t)) || RE_CONECTOR_FINAL.test(norm(prev.text)))) actual[actual.length - 1] = unirRenglones(prev, p);
       else actual.push(p);
-    } else actual = [];
+    } else {
+      if (actual.length && RE_INICIO_UNIDAD.test(norm(actual[actual.length - 1].text))) { actual.sinMarca = marca[0]; actual.marcaPag = p.pag; bloques.push(actual); }
+      actual = [];
+    }
   }
   return { anexo, bloques, rotulos, encabezado: rotulos.map(p => norm(p.text)), archivo: docx.nombre };
 }
@@ -670,6 +673,8 @@ function reconstruirRutas(info, padresConocidos) {
     for (const n of nueva) if (!limpia.length || clave(limpia[limpia.length - 1]) !== clave(n)) limpia.push(n);
     const pag = b[0].pag;
     const ubic = `Unidad N.º ${unidades.length + 1} · encabezado de «${unidad}»` + (anterior ? ` (después de «${anterior}»)` : "");
+    if (b.sinMarca) estilo.push({ sev: "Error", unidad, problema: `Falta el título «${b.sinMarca}»`,
+      detalle: `Después del encabezado de la unidad sigue directamente el texto, sin el título «${b.sinMarca}». Agregarlo entre el encabezado y el texto (página ${b.marcaPag || pag}).`, ubic, buscar: unidad, orden: b[0].i, pag });
     if (!resuelta) {
       estilo.push({ sev: "Advertencia", unidad, problema: "No se pudo reconstruir la dependencia",
         detalle: `El encabezado arranca en «${h1}», que no aparece en la rama de la unidad anterior ni en los organigramas.`, ubic, buscar: h1, orden: b[0].i, pag });
