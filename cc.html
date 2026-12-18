@@ -458,7 +458,7 @@ PRÉSTAMO* PRÉSTAMOS* TÉRMINO* TÉRMINOS* LÍMITE* LÍMITES* CATÁLOGOS* CONTI
 const sinAgudo = w => w.normalize("NFD").replace(/́/g, "").normalize("NFC");
 
 /* Vocabulario de la DNDO: términos correctos que el diccionario general no trae. Se suman los que cada usuario agrega con «No es un error». */
-const VOCAB_DNDO = `reasignación reasignaciones reasignar reasigna reasignada reasignado homologación homologaciones homologar homologa homologada derogación derogaciones
+const VOCAB_DNDO = `egreso egresos monitoreo monitoreos monitorear reasignación reasignaciones reasignar reasigna reasignada reasignado homologación homologaciones homologar homologa homologada derogación derogaciones
 incorporaciones nomenclador nomencladores organigrama organigramas extraescalafonaria extraescalafonario escalafonario escalafonaria subrogancia subrogante
 enológico enológica enológicos enológicas registral registrales alimentarius codex vitivinicultura vitivinícola vitivinícolas vitícola vinícola fraccionamiento
 fraccionadores fraccionador trazabilidad georreferenciación georreferenciada geoespacial ciberseguridad interoperabilidad sumarial sumariales sumariante
@@ -1795,7 +1795,13 @@ function reemplazarEnSegs(segs, de, a, todas, palabra, flex) {
   const ms = []; let m; while ((m = re.exec(txt))) { ms.push([m.index, m.index + m[0].length]); if (!todas) break; if (!m[0].length) re.lastIndex++; }
   if (!ms.length) return 0;
   let n = 0;
-  for (const [s0, e0] of ms.reverse()) { if (aplicarRango(segs, s0, e0, a)) n++; }
+  for (const [s0, e0] of ms.reverse()) {
+    const m0 = txt.slice(s0, e0); let p = 0, q = 0;
+    while (p < m0.length && p < a.length && m0[p] === a[p]) p++;
+    while (q < m0.length - p && q < a.length - p && m0[m0.length - 1 - q] === a[a.length - 1 - q]) q++;
+    if (p === m0.length - q && p > 0) p--; else if (p === m0.length - q && q > 0) q--;
+    if (aplicarRango(segs, s0 + p, e0 - q, a.slice(p, a.length - q))) n++; else if (aplicarRango(segs, s0, e0, a)) n++;
+  }
   return n;
 }
 function aplicarRango(segs, s0, e0, a) {
