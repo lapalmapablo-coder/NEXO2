@@ -398,7 +398,7 @@ function caracteresRaros(s) {
 function clave(s) {
   return norm(s).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9 ]/g, " ").replace(/ +/g, " ").trim();
 }
-function esAutoridad(n) { const u = norm(n).toUpperCase(); return AUTORIDADES.some(a => u.startsWith(a)); }
+function esAutoridad(n) { const u = clave(n); return AUTORIDADES.some(a => u.startsWith(clave(a))); }
 function esMayus(t) { return t === t.toUpperCase() && /[A-ZÁÉÍÓÚÜÑ]/.test(t); }
 
 function tipoUnidad(n) {
@@ -409,7 +409,8 @@ function tipoUnidad(n) {
     ["SUPERVISIÓN", "Supervisión de Auditoría"], ["RESPONSABLE DE AUDITORÍA", "Responsable de Auditoría"],
     ["DIRECCIÓN NACIONAL", "Dirección Nacional"], ["DIRECCIÓN GENERAL", "Dirección General"], ["GERENCIA", "Gerencia"],
     ["DIRECCIÓN", "Dirección"], ["COORDINACIÓN", "Coordinación"]];
-  for (const [p, t] of tabla) if (u.startsWith(p)) return t;
+  const uk = clave(u);
+  for (const [p, t] of tabla) if (uk.startsWith(clave(p))) return t;
   return "Otro";
 }
 
@@ -650,20 +651,23 @@ function reconstruirRutas(info, padresConocidos) {
      - Cambia la Secretaría (o es la primera unidad): formato completo desde el Ministerio. */
   const unidades = [], estilo = [];
   let pila = [], anterior = null;
+  /* se compara sin tildes ni mayúsculas: «SUBSECRETARIA …» y «SUBSECRETARÍA …» son la misma autoridad (la tilde se observa aparte) */
+  const enPila = x => pila.findIndex(y => clave(y) === clave(x));
+  const PC = {}; for (const k of Object.keys(padresConocidos || {})) PC[clave(k)] = padresConocidos[k];
   for (const b of info.bloques) {
     const heads = b.map(p => norm(p.text));
     const unidad = heads[heads.length - 1], h1 = heads[0];
     let nueva = null, resuelta = true;
-    if (pila.includes(h1)) nueva = pila.slice(0, pila.indexOf(h1)).concat(heads);
-    else if (/^(MINISTERIO|JEFATURA|SECRETAR[ÍI]A GENERAL DE LA PRESIDENCIA)/.test(h1.toUpperCase()) || !pila.length) nueva = heads;
+    if (enPila(h1) >= 0) nueva = pila.slice(0, enPila(h1)).concat(heads);
+    else if (/^(MINISTERIO|JEFATURA|PRESIDENCIA DE LA NACI[ÓO]N|SECRETAR[ÍI]A GENERAL DE LA PRESIDENCIA)/.test(h1.toUpperCase()) || !pila.length) nueva = heads;
     else {
       const ancestros = []; let x = h1;
-      while (padresConocidos[x] && !pila.includes(x) && ancestros.length < 10) { x = padresConocidos[x]; ancestros.push(x); }
-      if (pila.includes(x)) nueva = pila.slice(0, pila.indexOf(x) + 1).concat(ancestros.slice(0, -1).reverse(), heads);
+      while (PC[clave(x)] && enPila(x) < 0 && ancestros.length < 10) { x = PC[clave(x)]; ancestros.push(x); }
+      if (enPila(x) >= 0) nueva = pila.slice(0, enPila(x) + 1).concat(ancestros.slice(0, -1).reverse(), heads);
       else { nueva = heads; resuelta = false; }
     }
     const limpia = [];
-    for (const n of nueva) if (!limpia.length || limpia[limpia.length - 1] !== n) limpia.push(n);
+    for (const n of nueva) if (!limpia.length || clave(limpia[limpia.length - 1]) !== clave(n)) limpia.push(n);
     const pag = b[0].pag;
     const ubic = `Unidad N.º ${unidades.length + 1} · encabezado de «${unidad}»` + (anterior ? ` (después de «${anterior}»)` : "");
     if (!resuelta) {
@@ -672,11 +676,11 @@ function reconstruirRutas(info, padresConocidos) {
     } else {
       // encabezado que corresponde según el criterio
       let comun = 0;
-      if (pila.length) while (comun < pila.length && comun < limpia.length - 1 && pila[comun] === limpia[comun]) comun++;
+      if (pila.length) while (comun < pila.length && comun < limpia.length - 1 && clave(pila[comun]) === clave(limpia[comun])) comun++;
       const ini = !pila.length || comun <= 1 ? 0 : comun - 1;
       const debe = limpia.slice(ini);
       const dice = heads;
-      if (debe.join("|") !== dice.join("|") && limpia[0] && /^(MINISTERIO|JEFATURA)/.test(limpia[0].toUpperCase())) {
+      if (debe.map(clave).join("|") !== dice.map(clave).join("|") && limpia[0] && /^(MINISTERIO|JEFATURA|PRESIDENCIA DE LA NACI[ÓO]N)/.test(limpia[0].toUpperCase())) {
         const mas = dice.length > debe.length;
         let motivo;
         if (mas) motivo = `Sobra parte de la ruta: la unidad anterior («${anterior}») ya comparte «${debe[0]}», así que el encabezado arranca ahí.`;
@@ -892,7 +896,7 @@ function leerDiapositiva(sdoc, nDiap, ancho, tema = {}) {
       const txt = norm(crudo);
       if (!txt) continue;
       const X1 = Math.min(x1, x2), X2 = Math.max(x1, x2), Y1 = Math.min(y1, y2), Y2 = Math.max(y1, y2);
-      if (/ANEXO/i.test(txt) && (/PLANILLA/i.test(txt) || /ANEXO\s+[IVX]+[a-z]?\s*$/.test(txt))) { rotulo = (txt.match(/ANEXO\s+[IVX]+[a-z]?/) || [txt])[0]; continue; }
+      if (/ANEXO/i.test(txt) && (/PLANILLA/i.test(txt) || /ANEXO\s+[IVX]+[a-z]?\s*$/.test(txt) || /^\s*ANEXO\s+[IVX]+[a-z]?\s*$/i.test((crudo.split("\n")[0] || "")))) { rotulo = (txt.match(/ANEXO\s+[IVX]+[a-z]?/) || [txt])[0]; continue; }
       const comp = compacto(txt);
       if (ETIQ_BANDA[comp] && (X2 - X1) < 400000) { bandas.push({ banda: ETIQ_BANDA[comp], y1: Y1, y2: Y2 }); if (X1 < 0.06 * ancho) etiquetas.push({ texto: txt, y1: Y1, y2: Y2 }); continue; }
       if (ETIQ_BANDA[comp.replace(/\./g, "")] && (X2 - X1) < 400000) { bandas.push({ banda: ETIQ_BANDA[comp.replace(/\./g, "")], y1: Y1, y2: Y2 }); if (X1 < 0.06 * ancho) etiquetas.push({ texto: txt, y1: Y1, y2: Y2 }); continue; }
@@ -1545,6 +1549,7 @@ async function ejecutarControl(archivos, modo) {
       const formas = {}; for (const o of occ[k]) formas[o.t] = (formas[o.t] || 0) + 1;
       const lista = Object.entries(formas).sort((a, b) => b[1] - a[1]);
       if (lista.length < 2) continue;
+      if (new Set(lista.map(([f]) => f.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, ""))).size === 1) continue;
       const may = lista[0][1] > lista[1][1] ? lista[0][0] : null;
       const resumen = lista.map(([f, n]) => `«${f}» (${n} ${n > 1 ? "veces" : "vez"}: ${[...new Set(occ[k].filter(o => o.t === f).map(o => ARCH[o.an]))].join(", ")})`).join(" · ");
       const vistosF = new Set();
@@ -1890,7 +1895,7 @@ const MOVIMIENTOS = [
 const RANGOS_CONTEO = ["Dirección Nacional", "Dirección General", "DN-DG (otra denominación)", "D1NOP", "D2NOP", "Coordinación", "UAI", "Auditoría Interna Adjunta", "Supervisión", "Responsable", "Sin clasificar"];
 const GRUPO_RANGO = { "Dirección Nacional": "DN / DG", "Dirección General": "DN / DG", "DN-DG (otra denominación)": "DN / DG" };
 function sinEx(n) { return norm(n).replace(/^EX\s+/i, ""); }
-function esAutoridadNombre(n) { const u = sinEx(n).toUpperCase(); return AUTORIDADES.some(a => u.startsWith(a)); }
+function esAutoridadNombre(n) { const u = clave(sinEx(n)); return AUTORIDADES.some(a => u.startsWith(clave(a))); }
 
 function conteoOrganigrama(pptx) {
   const avisos = [];
