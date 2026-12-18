@@ -2311,10 +2311,10 @@ if (typeof window !== "undefined") Object.assign(window, { expandirRotulo, conte
     b.style.display = "";
     const n = [...autorizadas].filter(id => R.hallazgos[id] && R.hallazgos[id].fix).length;
     b.innerHTML = `<div><b>Correcciones con autorización.</b> ${corr.length} observaciones se pueden corregir solas. La herramienta cambia solo lo que autorices y conserva el resto del archivo tal como se cargó.</div>
-      <div class="acc"><button class="btn btn-borde" id="corrTodas">Autorizar las ${corr.length}</button><button class="btn btn-borde" id="corrTilde">Autorizar solo tildes</button>${n ? `<button class="btn btn-borde" id="corrNinguna">Quitar autorizaciones</button>` : ""}
+      <div class="acc"><button class="btn btn-borde" id="corrTodas" title="Las posibles erratas que sugiere el diccionario se autorizan una por una">Autorizar las ${corr.filter(h => !(h.dudosas && h.dudosas.length)).length}${corr.some(h => h.dudosas && h.dudosas.length) ? " seguras" : ""}</button><button class="btn btn-borde" id="corrTilde">Autorizar solo tildes</button>${n ? `<button class="btn btn-borde" id="corrNinguna">Quitar autorizaciones</button>` : ""}
       <button class="btn btn-primario" id="corrBajar" ${n ? "" : "disabled"}>Descargar anexos corregidos${n ? " (" + n + ")" : ""}</button></div><div id="corrRes"></div>`;
     const marcar = f => { R.hallazgos.forEach((h, i) => { if (h.fix && R.cargados[h.fix.archivo] && f(h)) autorizadas.add(i); }); pintarHallazgos(); };
-    $("#corrTodas").onclick = () => marcar(() => true);
+    $("#corrTodas").onclick = () => marcar(h => !(h.dudosas && h.dudosas.length));
     $("#corrTilde").onclick = () => marcar(h => h.categoria === "Ortografía");
     if ($("#corrNinguna")) $("#corrNinguna").onclick = () => { autorizadas.clear(); pintarHallazgos(); };
     $("#corrBajar").onclick = descargarCorregidos;
