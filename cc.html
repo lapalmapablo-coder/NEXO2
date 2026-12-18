@@ -904,6 +904,9 @@ function leerDiapositiva(sdoc, nDiap, ancho, tema = {}) {
       // rótulo de riel genérico (organismos): texto sin relleno sobre el margen izquierdo
       if (!fill && X1 < 0.06 * ancho && X2 < 0.16 * ancho) etiquetas.push({ texto: txt, y1: Y1, y2: Y2 });
       const lnEl = aEl(spPr, "ln"), dash = lnEl ? aEl(lnEl, "prstDash") : null;
+      { const nvS = hijoP(el, "nvSpPr"), cnv = nvS ? hijoP(nvS, "cNvSpPr") : null, esTxt = !!(cnv && cnv.getAttribute("txBox") === "1");
+        const sinLinea = !!(lnEl && aEl(lnEl, "noFill")), conLinea = !!(lnEl && (aEl(lnEl, "solidFill") || aEl(lnEl, "gradFill")));
+        if (!fill && (sinLinea || (esTxt && !conLinea))) continue; }
       const punteada = !!(dash && !/^solid$/.test(dash.getAttribute("val") || ""));
       cuadros.push({ punteada, texto: txt, crudo, x1: X1, y1: Y1, x2: X2, y2: Y2, tams: [...new Set(parrafos.flatMap(p => p.tams))], fill, color: categoriaColor(fill) });
     }
