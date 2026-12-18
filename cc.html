@@ -1584,7 +1584,7 @@ async function ejecutarControl(archivos, modo) {
       const lista = [...new Map(cambios.map(c => [c.de + c.a, c])).values()];
       add({ sev: esNombre ? "Error" : "Advertencia", archivo: an, categoria: "Ortografía", unidad: an === "V" ? norm(p.text).replace(/\s+(I|II|III|IV)$/, "") : (u || norm(p.text).slice(0, 80)),
         problema: lista.some(c => sinAgudo(c.a) !== c.a) ? "Falta tilde" : "Tilde que sobra",
-        detalle: lista.map(c => `«${c.de}» → «${c.a}»`).join(" · ") + (esNombre ? "." : ` (en el texto${u ? " de la unidad" : ""}, página ${p.pag}).`),
+        detalle: (lista.some(c => sinAgudo(c.a) !== c.a) ? "Falta la tilde en " : "Sobra la tilde en ") + lista.map(c => `«${c.de}» (va «${c.a}»)`).join(", ") + (esNombre ? "" : ", en el texto de la unidad") + `, en el ${an === "V" ? "Anexo V (NFE)" : "Anexo " + an}` + (p.pag ? `, página ${p.pag}` : "") + ".",
         esperado: texto.length < 400 ? norm(texto) : "", encontrado: texto.length < 400 ? norm(p.text) : "", ubic: an === "V" ? "NFE" : (esNombre ? "Encabezado" : `Texto de la unidad · página ${p.pag}`),
         buscar: lista[0].de, orden: p.i, fix: { archivo: an, p: p.i, tipo: "palabras", cambios: lista, desc: lista.map(c => `«${c.de}» → «${c.a}»`).join(", ") } });
       vistos.add(an + p.i);
@@ -1595,7 +1595,7 @@ async function ejecutarControl(archivos, modo) {
       const { cambios } = corregirTildes(c.crudo || c.nombre);
       if (!cambios.length) continue;
       const lista = [...new Map(cambios.map(x => [x.de + x.a, x])).values()];
-      add({ sev: "Error", archivo: an, categoria: "Ortografía", unidad: norm(c.nombre), problema: "Falta tilde", detalle: lista.map(x => `«${x.de}» → «${x.a}»`).join(" · ") + ".",
+      add({ sev: "Error", archivo: an, categoria: "Ortografía", unidad: norm(c.nombre), problema: "Falta tilde", detalle: "Falta la tilde en " + lista.map(x => `«${x.de}» (va «${x.a}»)`).join(", ") + `, en el Anexo ${an}, diapositiva ${c.diapositiva}.`,
         esperado: corregirTildes(norm(c.nombre)).texto, encontrado: norm(c.nombre), ubic: `Diapositiva ${c.diapositiva}${c.rotulo ? " · " + c.rotulo : ""}`, buscar: lista[0].de, orden: c.diapositiva * 1000,
         fix: { archivo: an, diap: c.diapositiva, caja: c.crudo, tipo: "palabras", cambios: lista, desc: lista.map(x => `«${x.de}» → «${x.a}»`).join(", ") } });
     }
@@ -1604,13 +1604,11 @@ async function ejecutarControl(archivos, modo) {
       if (h.categoria !== "Denominación" || !h.esperado || !h.encontrado || h.problema.startsWith("La misma autoridad")) continue;
       const e = norm(h.esperado).toUpperCase(), f = norm(h.encontrado).toUpperCase();
       if (e === f || sinAgudo(e) !== sinAgudo(f)) continue;
-      if (corregirTildes(f).texto.toUpperCase() === e && corregirTildes(f).cambios.length) { h.fix = null; h.detalle += " La corrección se puede autorizar en la observación de «Ortografía»."; continue; }
-      if (corregirTildes(f).cambios.length === 0 && corregirTildes(e).cambios.length > 0) {
-        h.sev = "Info"; h.problema = "La tilde falta en la referencia, no acá";
-        h.detalle = `Este texto está bien escrito («${f}»). La que está mal es la denominación de referencia («${e}»): se informa en ese anexo, en «Ortografía».`;
-        h.fix = null; h.esperado = ""; h.encontrado = "";
-      }
+      /* la diferencia es solo la tilde: ya está informada (y se puede corregir) como «Falta tilde» en el anexo donde falta; no se repite acá */
+      if (corregirTildes(f).texto.toUpperCase() === e && corregirTildes(f).cambios.length) { h.__quitar = true; continue; }
+      if (corregirTildes(f).cambios.length === 0 && corregirTildes(e).cambios.length > 0) h.__quitar = true;
     }
+    for (let q = H.length - 1; q >= 0; q--) if (H[q].__quitar) H.splice(q, 1);
   }
 
 
